@@ -3,17 +3,25 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { go, Link } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
+import { Message } from './Marks.jsx';
 
 export function Header({ path }) {
   const session = useSession();
   const [isBusy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(null);
   const at = (to) => ({ to: to || '/', 'aria-current': path === to ? 'page' : undefined });
   const signOut = async () => {
     setBusy(true);
-    await api.signOut().catch(() => {});
+    setProblem(null);
+    try {
+      await api.signOut();
+      session.setUser(null);
+      go('/');
+    } catch {
+      // Never look signed out while the next person at this computer could still open the reports.
+      setProblem('You are still signed in, because SENTINEL cannot be reached. Check your connection and try again.');
+    }
     setBusy(false);
-    session.setUser(null);
-    go('/');
   };
   return (
     <header className="band">
@@ -27,6 +35,7 @@ export function Header({ path }) {
         </nav>
         {session?.user && <button type="button" className="as-link" onClick={signOut} disabled={isBusy}>Sign out</button>}
       </div>
+      {problem && <div className="wrap"><Message>{problem}</Message></div>}
     </header>
   );
 }

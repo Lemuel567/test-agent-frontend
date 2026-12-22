@@ -79,7 +79,7 @@ const journey = (name, run, layout = {}) => journeys.push([name, { timeout: 90_0
   const page = await context.newPage();
   const complaints = [];
   page.on('pageerror', (err) => complaints.push(err.message));
-  page.on('console', (m) => /error|warning/.test(m.type()) && !/status of (400|401|403|404)/.test(m.text()) && complaints.push(m.text()));
+  page.on('console', (m) => /error|warning/.test(m.type()) && !/status of (400|401|403|404|500)/.test(m.text()) && complaints.push(m.text()));
   try {
     await run(page, context);
     return assert.deepEqual(complaints, []);
@@ -274,8 +274,14 @@ journey('an ended session leads to the sign-in page and back, and reports stay p
   await finished(page);
   assert.equal(page.url(), address);
 
+  // Signing out without a connection does not pretend to have worked.
+  await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 500, json: { error: 'Down' } }));
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('alert').getByText('You are still signed in').waitFor();
+  await page.unroute('**/api/auth/logout');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
+  assert.equal(await page.getByText('You are still signed in').count(), 0);
   await signUp(page);
   await page.goto(address);
   await page.getByText('This report does not exist, or it belongs to another account.').waitFor();
