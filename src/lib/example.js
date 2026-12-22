@@ -5,8 +5,8 @@ export const EXAMPLE = {
   score: 39,
   title: 'Not safe to use yet',
   fields: [
-    { id: 'security', name: 'Security', status: 'checked', score: 8 },
-    { id: 'privacy', name: 'Privacy', status: 'checked', score: 98 },
+    { id: 'security', name: 'Security', status: 'checked', score: 5 },
+    { id: 'privacy', name: 'Privacy', status: 'checked', score: 89 },
     { id: 'dependencies', name: 'Third-party packages', status: 'checked', score: 2 },
     { id: 'reliability', name: 'Bugs and reliability', status: 'checked', score: 87 },
     { id: 'performance', name: 'Speed', status: 'checked', score: 100 },

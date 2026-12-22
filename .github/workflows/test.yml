@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SENTINEL_BROWSER: /usr/bin/google-chrome
+      SENTINEL_BROWSER_NO_SANDBOX: 1 # The machine is thrown away afterwards.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: pages
+      - uses: actions/checkout@v7
+        with:
+          repository: Lemuel567/test-agents-backend
+          path: test-agents-backend
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - run: npm ci
+        working-directory: test-agents-backend
+      - run: npm ci
+        working-directory: pages
+      - run: npm run build
+        working-directory: pages
+      - run: npm test
+        working-directory: pages
