@@ -1,0 +1,51 @@
+import { useFields } from '../lib/fields.js';
+import { CERTAINTY, SEVERITIES } from '../lib/report.js';
+import { useTitle } from '../lib/router.jsx';
+import { Opening } from '../parts/Frame.jsx';
+import { SeverityMark } from '../parts/Marks.jsx';
+import { Table } from '../parts/Table.jsx';
+
+const MEANING = {
+  critical: 'Someone could take over the app or its data right now. Fix this before anything else.',
+  high: 'A serious risk, or something important that is broken. Fix it soon.',
+  medium: 'A real problem with limited harm, or one that needs special circumstances.',
+  low: 'Small, but worth fixing when you are in the area.',
+  info: 'Good to know. Nothing is wrong yet.',
+};
+
+export function About() {
+  useTitle('What it checks');
+  const fields = useFields();
+  return (
+    <>
+      <Opening title="What SENTINEL checks, and what it cannot see">
+        <p>It reads the code of an app and visits its live pages like a visitor would. It never runs the code, never sends a form and never attacks.</p>
+      </Opening>
+      <div className="wrap section stack" style={{ gap: 28 }}>
+        <h2>The 11 fields</h2>
+        <Table label="The 11 fields">
+          <thead><tr><th scope="col">Field</th><th scope="col">The question</th><th scope="col">What needs a person</th></tr></thead>
+          <tbody>{fields.map((f) => <tr key={f.id}><th scope="row">{f.name}</th><td>{f.question}</td><td>{f.limits.map((l) => <div key={l}>{l}</div>)}</td></tr>)}</tbody>
+        </Table>
+        <div className="halves">
+          <div className="stack">
+            <h2>How bad is it?</h2>
+            <ul className="meanings">{SEVERITIES.map((s) => <li key={s}><SeverityMark severity={s} /><span>{MEANING[s]}</span></li>)}</ul>
+          </div>
+          <div className="stack">
+            <h2>How sure is it?</h2>
+            <ul className="meanings">{Object.values(CERTAINTY).map(([name, meaning]) => <li key={name}><strong>{name}</strong><span>{meaning}</span></li>)}</ul>
+          </div>
+        </div>
+        <div className="text">
+          <h2>How the scores work</h2>
+          <p>Each field starts at 100 and loses points for every flaw. Serious flaws, flaws SENTINEL is sure about and flaws in many places cost more. Things marked “Check by hand” cost little.</p>
+          <p>The total counts security most. With a critical flaw it is never above 39, with a high-risk flaw never above 69, and with a medium one never above 89.</p>
+          <h2>No tool finds everything</h2>
+          <p>A good score means that nothing was found in what could be checked. It does not prove that an app is safe. For an app that handles money, health or other sensitive data, also have a person test it.</p>
+          <p>SENTINEL can also be wrong. When a finding is fine in your case, mark it as “Not a problem” and it stops counting, in this report and the next ones.</p>
+        </div>
+      </div>
+    </>
+  );
+}

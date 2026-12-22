@@ -1,0 +1,52 @@
+// Talks to the backend. Every failed request throws an error whose message can be shown as it is.
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const OFFLINE = 'SENTINEL cannot be reached. Check your connection and try again.';
+
+async function ask(method, path, { body, signal } = {}) {
+  let response;
+  try {
+    response = await fetch(`/api${path}`, { method, signal, headers: body === undefined ? {} : { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    throw new ApiError(OFFLINE, 0);
+  }
+  if (response.status === 204) return null;
+  const answer = await response.json().catch(() => null);
+  if (!response.ok || !answer) throw new ApiError(answer?.error ?? OFFLINE, response.status);
+  return answer;
+}
+
+export const api = {
+  me: () => ask('GET', '/auth/me'),
+  fields: () => ask('GET', '/fields').then((a) => a.fields),
+  signIn: (email, password) => ask('POST', '/auth/login', { body: { email, password } }),
+  signUp: (email, password) => ask('POST', '/auth/register', { body: { email, password } }),
+  signOut: () => ask('POST', '/auth/logout', { body: {} }),
+  deleteAccount: (password) => ask('DELETE', '/auth/me', { body: { password } }),
+  scans: (signal) => ask('GET', '/scans', { signal }).then((a) => a.scans),
+  scan: (id, signal) => ask('GET', `/scans/${encodeURIComponent(id)}`, { signal }).then((a) => a.scan),
+  report: (id, signal) => ask('GET', `/scans/${encodeURIComponent(id)}/report`, { signal }).then((a) => a.report),
+  start: (details) => ask('POST', '/scans', { body: { ...details, mayTest: true } }).then((a) => a.scan),
+  setHidden: (id, key, hidden) => ask('PUT', `/scans/${encodeURIComponent(id)}/hidden`, { body: { key, hidden } }),
+  remove: (id) => ask('DELETE', `/scans/${encodeURIComponent(id)}`),
+  // An older kind of request is used here because it can say how far the upload is.
+  upload(zip, { name, site, previousId }, onProgress) {
+    const query = new URLSearchParams({ name, mayTest: '1', ...(site && { site }), ...(previousId && { previousId }) });
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('POST', `/api/scans/upload?${query}`);
+      request.setRequestHeader('content-type', 'application/zip');
+      request.responseType = 'json';
+      request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+      request.onload = () => (request.status === 201 && request.response ? resolve(request.response.scan) : reject(new ApiError(request.response?.error ?? OFFLINE, request.status)));
+      request.onerror = () => reject(new ApiError(OFFLINE, 0));
+      request.send(zip);
+    });
+  },
+};

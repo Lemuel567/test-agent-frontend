@@ -1,0 +1,335 @@
+// Goes through the whole app in a real browser, together with the real backend.
+// Skipped where the backend is not installed next to this folder, or where no browser can be started.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, describe, test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { strToU8, zipSync } from 'fflate';
+import { build } from 'vite';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const BACKEND = path.resolve(ROOT, process.env.BACKEND_DIR ?? '../test-agents-backend');
+const PASSWORD = 'three quiet rivers';
+const APP = {
+  'package.json': '{"name":"corner-shop","scripts":{"start":"node server.js"}}',
+  'server.js': "const express = require('express');\nconst app = express();\napp.get('/sum', (req, res) => {\n  res.json(eval(req.query.sum));\n});\napp.listen(3000);\n",
+  'public/index.html': '<!doctype html><html lang="en"><head><title>Corner shop</title></head><body><h1>Corner shop</h1><img src="logo.png"></body></html>',
+  '.env': 'DATABASE_PASSWORD=never-send-this',
+  'node_modules/left/index.js': 'module.exports = 1;',
+};
+const LAYOUTS = {
+  'a phone': { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true },
+  'a computer in dark mode': { viewport: { width: 1280, height: 860 }, colorScheme: 'dark' },
+};
+
+let skip = existsSync(path.join(BACKEND, 'node_modules')) ? null : 'the backend is not installed next to this folder';
+let folder;
+let server;
+let browser;
+let base;
+let axe;
+let people = 0;
+
+before(async () => {
+  if (skip) return;
+  const need = createRequire(path.join(BACKEND, 'package.json'));
+  try {
+    browser = await need('playwright-core').chromium.launch({ executablePath: process.env.SENTINEL_BROWSER || undefined, args: process.env.SENTINEL_BROWSER_NO_SANDBOX === '1' ? ['--no-sandbox'] : [] });
+  } catch (err) {
+    skip = `no browser: ${err.message.split('\n')[0]}`;
+    return;
+  }
+  axe = await readFile(need.resolve('axe-core/axe.min.js'), 'utf8');
+  folder = await mkdtemp(path.join(tmpdir(), 'sentinel-pages-'));
+  for (const [name, content] of Object.entries(APP)) {
+    const file = path.join(folder, 'corner-shop', name);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, content);
+  }
+  await build({ root: ROOT, logLevel: 'error', build: { outDir: path.join(folder, 'dist') } });
+  server = spawn(process.execPath, ['src/index.js'], {
+    cwd: BACKEND, stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, NODE_NO_WARNINGS: '1', NODE_TEST_CONTEXT: undefined, PORT: '0', HOST: '127.0.0.1', PUBLIC_URL: '', DATA_DIR: path.join(folder, 'data'), FRONTEND_DIR: path.join(folder, 'dist'), ALLOW_LOCAL_SITES: '1' },
+  });
+  base = await new Promise((resolve, reject) => {
+    server.stdout.on('data', (d) => /running at (\S+)/.test(d) && resolve(/running at (\S+)/.exec(d)[1]));
+    server.on('exit', () => reject(new Error('The backend stopped.')));
+  });
+});
+after(async () => {
+  await browser?.close();
+  if (server && server.exitCode === null) {
+    server.kill();
+    await new Promise((r) => server.on('exit', r));
+  }
+  if (folder) await rm(folder, { recursive: true, force: true });
+});
+
+const journeys = [];
+const journey = (name, run, layout = {}) => journeys.push([name, { timeout: 90_000 }, async (t) => {
+  if (skip) return t.skip(skip);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, permissions: ['clipboard-read', 'clipboard-write'], ...layout });
+  context.setDefaultTimeout(20_000);
+  const page = await context.newPage();
+  const complaints = [];
+  page.on('pageerror', (err) => complaints.push(err.message));
+  page.on('console', (m) => /error|warning/.test(m.type()) && !/status of (400|401|403|404)/.test(m.text()) && complaints.push(m.text()));
+  try {
+    await run(page, context);
+    return assert.deepEqual(complaints, []);
+  } finally {
+    await context.close();
+  }
+}]);
+
+async function signUp(page) {
+  const email = `person${++people}@example.com`;
+  await page.goto(`${base}/sign-up`);
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: false }).first().fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByRole('heading', { name: 'Your reports' }).waitFor();
+  return email;
+}
+
+async function start(page) {
+  await page.getByLabel('This app is mine').check();
+  await page.getByRole('button', { name: 'Start the check' }).click();
+  await page.waitForURL(/\/reports\//);
+}
+const finished = (page) => page.locator('.verdict').waitFor({ timeout: 60_000 });
+const score = async (page) => Number.parseInt(await page.locator('.report-top .score').innerText(), 10);
+
+async function looksRight(page, name) {
+  await page.evaluate(axe);
+  const { violations } = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
+  assert.deepEqual(violations.map((v) => `${v.id}: ${v.nodes[0].target} ${v.nodes[0].failureSummary}`), [], name);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `${name} is wider than the screen`);
+}
+
+journey('from a folder to a report, and back to an empty list', async (page) => {
+  await signUp(page);
+  await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));
+  await page.getByText('3 files. Installed packages stay on your computer.').waitFor();
+  await page.getByText('Left out, because they often hold passwords: corner-shop/.env').waitFor();
+  await start(page);
+  await finished(page);
+  assert.match(await page.title(), /^corner-shop: Not safe to use yet/);
+  assert.ok((await score(page)) < 40);
+  assert.ok(!(await page.content()).includes('never-send-this'));
+
+  // One finding, from the list to the code.
+  const finding = page.locator('.finding', { hasText: 'User input is run as program code' });
+  await finding.locator('summary').click();
+  await finding.getByText('server.js, line 4').waitFor();
+  assert.match(await finding.locator('.here').innerText(), /eval\(req\.query\.sum\)/);
+  await finding.getByRole('button', { name: 'Copy as a task' }).click();
+  await finding.getByText('Copied.').waitFor();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Please fix this flaw in corner-shop: User input is run as program code/);
+
+  // Filters.
+  const all = await page.locator('.finding').count();
+  await page.getByRole('button', { name: /^Accessibility/ }).click();
+  await page.getByRole('heading', { name: 'Accessibility' }).waitFor();
+  assert.ok((await page.locator('.finding').count()) < all);
+  await page.getByRole('button', { name: 'Show all' }).click();
+  await page.getByLabel('Search in the findings').fill('server.js program code');
+  assert.equal(await page.locator('.finding').count(), 1);
+  await page.getByRole('button', { name: 'Show all' }).click();
+
+  // Marking it as not a problem changes the score, and can be taken back.
+  const before = await score(page);
+  await finding.locator('summary').click();
+  await finding.getByRole('button', { name: 'Not a problem' }).click();
+  await page.getByText('Marked as not a problem: User input').waitFor();
+  assert.ok((await score(page)) > before);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'findings-heading');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForFunction((n) => Number.parseInt(document.querySelector('.report-top .score').innerText, 10) === n, before);
+
+  // The other parts of the report.
+  await page.getByRole('link', { name: 'Server addresses' }).click();
+  await page.getByRole('cell', { name: '/sum' }).waitFor();
+  await page.getByRole('link', { name: 'What was checked' }).click();
+  await page.getByRole('rowheader', { name: 'JavaScript and TypeScript code' }).waitFor();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download as text' }).click()]);
+  assert.match(await readFile(await download.path(), 'utf8'), /^# Report: corner-shop\n/);
+
+  // Deleting asks first.
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete the report' }).click();
+  await page.getByText('Your reports will appear here.').waitFor();
+});
+
+journey('checking again after a fix shows what changed', async (page) => {
+  await signUp(page);
+  await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));
+  await start(page);
+  await finished(page);
+  const old = await score(page);
+  const fixed = path.join(folder, 'fixed', 'corner-shop');
+  await cp(path.join(folder, 'corner-shop'), fixed, { recursive: true });
+  await writeFile(path.join(fixed, 'server.js'), APP['server.js'].replace('eval(req.query.sum)', 'Number(req.query.sum)'));
+  await page.getByRole('link', { name: 'Check again' }).click();
+  await page.getByRole('heading', { name: 'Check corner-shop again' }).waitFor();
+  await page.setInputFiles('[data-pick=folder]', fixed);
+  await start(page);
+  await finished(page);
+  await page.getByRole('link', { name: 'Since last time' }).click();
+  await page.getByText(`The score went up from ${old} to ${await score(page)}.`).waitFor();
+  assert.match(await page.locator('section', { has: page.getByRole('heading', { name: /^Fixed/ }) }).innerText(), /User input is run as program code/);
+});
+
+journey('a live address is visited and shown with pictures', async (page) => {
+  const { startSites } = await import(pathToFileURL(path.join(BACKEND, 'test/sites.js')));
+  const sites = await startSites();
+  try {
+    await signUp(page);
+    await page.getByText('Live address', { exact: true }).click();
+    await page.getByLabel('Address of the site').fill(sites.flawed);
+    await start(page);
+    await finished(page);
+    await page.getByRole('link', { name: 'What was checked' }).click();
+    await page.getByRole('heading', { name: 'The live site' }).waitFor();
+    for (const name of ['The first page on a computer', 'The first page on a phone']) {
+      assert.ok(await page.getByAltText(name).evaluate((img) => img.decode().then(() => img.naturalWidth > 100)));
+    }
+    assert.ok(sites.seen.every((line) => /^(GET|HEAD) /.test(line) && !/logout|delete/.test(line)));
+  } finally {
+    sites.stop();
+  }
+});
+
+journey('problems are explained where they happen', async (page) => {
+  await page.goto(`${base}/sign-up`);
+  await page.getByLabel('Email address').fill('new@example.com');
+  await page.getByLabel('Password', { exact: false }).first().fill('password123');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByRole('alert').getByText('too easy to guess').waitFor();
+
+  await signUp(page);
+  await page.getByLabel('This app is mine').check();
+  await page.getByRole('button', { name: 'Start the check' }).click();
+  await page.getByRole('alert').getByText('Choose your project folder or a ZIP file first.').waitFor();
+  await page.setInputFiles('[data-pick=zip]', { name: 'shop.zip', mimeType: 'application/zip', buffer: Buffer.from('this is not a zip') });
+  await page.getByRole('button', { name: 'Start the check' }).click();
+  await page.getByRole('alert').getByText('This is not a ZIP file.').waitFor();
+  await page.getByText('GitHub link', { exact: true }).click();
+  await page.getByLabel('Address of the project on GitHub').fill('https://example.com/shop');
+  await page.getByRole('button', { name: 'Start the check' }).click();
+  await page.getByRole('alert').getByText('That does not look like a GitHub link').waitFor();
+
+  // A site that nobody answers at.
+  const closed = http.createServer().listen(0, '127.0.0.1');
+  await new Promise((r) => closed.on('listening', r));
+  const { port } = closed.address();
+  await new Promise((r) => closed.close(r));
+  await page.getByText('Live address', { exact: true }).click();
+  await page.getByLabel('Address of the site').fill(`http://127.0.0.1:${port}/`);
+  await page.getByRole('button', { name: 'Start the check' }).click();
+  await page.getByRole('heading', { name: /could not be checked/ }).waitFor();
+  await page.getByRole('button', { name: 'Remove from the list' }).click();
+  await page.getByRole('button', { name: 'Remove it' }).click();
+  await page.getByText('Your reports will appear here.').waitFor();
+});
+
+journey('a running check can be stopped', async (page) => {
+  const silent = http.createServer(() => {}).listen(0, '127.0.0.1');
+  await new Promise((r) => silent.on('listening', r));
+  try {
+    await signUp(page);
+    await page.getByText('Live address', { exact: true }).click();
+    await page.getByLabel('Address of the site').fill(`http://127.0.0.1:${silent.address().port}/`);
+    await start(page);
+    await page.getByRole('progressbar').waitFor();
+    await page.getByRole('button', { name: 'Stop the check' }).click();
+    await page.getByRole('button', { name: 'Stop it' }).click();
+    await page.getByText('Your reports will appear here.').waitFor();
+  } finally {
+    silent.closeAllConnections();
+    silent.close();
+  }
+});
+
+journey('an ended session leads to the sign-in page and back, and reports stay private', async (page, context) => {
+  const email = await signUp(page);
+  await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));
+  await start(page);
+  await finished(page);
+  const address = page.url();
+  await context.clearCookies();
+  await page.reload();
+  await page.getByText('Please sign in to see this page.').waitFor();
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await finished(page);
+  assert.equal(page.url(), address);
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
+  await signUp(page);
+  await page.goto(address);
+  await page.getByText('This report does not exist, or it belongs to another account.').waitFor();
+
+  await page.getByRole('link', { name: 'Account' }).click();
+  await page.getByLabel('Your password').fill('wrong password');
+  await page.getByRole('button', { name: /^Delete my account/ }).click();
+  await page.getByRole('alert').getByText('The password is not right.').waitFor();
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: /^Delete my account/ }).click();
+  await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
+});
+
+journey('the whole report can be printed', async (page) => {
+  await page.addInitScript(() => {
+    window.print = () => {
+      window.printed = document.body.innerText;
+      window.dispatchEvent(new Event('afterprint'));
+    };
+  });
+  await signUp(page);
+  await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));
+  await start(page);
+  await finished(page);
+  await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+  await page.waitForFunction(() => window.printed);
+  const printed = await page.evaluate(() => window.printed);
+  for (const part of ['User input is run as program code', 'How to fix it', 'What needs a person']) assert.ok(printed.includes(part), part);
+  await page.getByLabel('Search in the findings').waitFor();
+});
+
+for (const [layoutName, layout] of Object.entries(LAYOUTS)) {
+  journey(`every page is accessible and fits on ${layoutName}`, async (page) => {
+    for (const address of ['/', '/sign-in', '/sign-up', '/about', '/privacy', '/not-a-page']) {
+      await page.goto(base + address);
+      await page.getByRole('heading', { level: 1 }).waitFor();
+      await looksRight(page, address);
+    }
+    await signUp(page);
+    // Phones hand in a ZIP, because many of them cannot choose a folder.
+    await page.setInputFiles('[data-pick=zip]', { name: 'corner-shop.zip', mimeType: 'application/zip', buffer: Buffer.from(zipSync(Object.fromEntries(Object.entries(APP).map(([name, text]) => [name, strToU8(text)])))) });
+    await looksRight(page, 'the form');
+    await start(page);
+    await finished(page);
+    for (const summary of (await page.locator('.finding summary').all()).slice(0, 3)) await summary.click();
+    await looksRight(page, 'the findings');
+    await page.getByRole('link', { name: 'What was checked' }).click();
+    await looksRight(page, 'what was checked');
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await looksRight(page, 'the question before deleting');
+  }, layout);
+}
+
+// Each journey has its own person and its own browser window, so a few can run at the same time.
+describe('the whole app in a browser', { concurrency: 3 }, () => {
+  for (const args of journeys) test(...args);
+});

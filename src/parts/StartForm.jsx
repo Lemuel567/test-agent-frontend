@@ -1,0 +1,76 @@
+// The form that hands in an app.
+import { useState } from 'react';
+import { api } from '../lib/api.js';
+import { size } from '../lib/format.js';
+import { packFiles } from '../lib/pack.js';
+import { go } from '../lib/router.jsx';
+import { useSession } from '../lib/session.js';
+import { CodePicker } from './CodePicker.jsx';
+import { Message } from './Marks.jsx';
+
+const WAYS = [['zip', 'Folder or ZIP'], ['github', 'GitHub link'], ['site', 'Live address']];
+
+// again: an earlier check of the same app, to compare with.
+export function StartForm({ again = null }) {
+  const { settings, explain } = useSession();
+  const [way, setWay] = useState(again?.kind ?? 'zip');
+  const [code, setCode] = useState(null);
+  const [github, setGithub] = useState(again?.kind === 'github' ? again.target : '');
+  const [site, setSite] = useState((again?.kind === 'site' ? again.target : again?.site) ?? '');
+  const [mayTest, setMayTest] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const [busy, setBusy] = useState(null); // { step, share }
+
+  async function send() {
+    const extra = { site: site.trim() || undefined, previousId: again?.id };
+    if (way === 'github') return api.start({ ...extra, github: github.trim() });
+    if (way === 'site') return api.start(extra);
+    if (!code) throw new Error('Choose your project folder or a ZIP file first.');
+    const packed = code.zip ? { blob: code.zip } : await packFiles(code.files, (share) => setBusy({ step: 'Packing your files', share }));
+    if (packed.blob.size > settings.maxUpload) throw new Error(`This is ${size(packed.blob.size)}, and at most ${size(settings.maxUpload)} is possible. ${code.zip ? 'Choose the project folder instead. SENTINEL then leaves out what it does not need.' : 'Choose only the folder with your code.'}`);
+    setBusy({ step: 'Uploading', share: 0 });
+    return api.upload(packed.blob, { ...extra, name: code.name }, (share) => setBusy({ step: share < 1 ? 'Uploading' : 'Starting the check', share }));
+  }
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setProblem(null);
+    setBusy({ step: 'Starting the check', share: null });
+    try {
+      const scan = await send();
+      go(`/reports/${scan.id}`);
+    } catch (err) {
+      setProblem(explain(err));
+      setBusy(null);
+    }
+  };
+
+  const address = (
+    <label className="field">{way === 'site' ? 'Address of the site' : 'Is it online too? Add its address (optional)'}
+      <span className="hint">{way === 'site' ? 'Without the code, only what visitors can see is checked.' : 'The live pages are then checked as well.'}</span>
+      <input type="text" inputMode="url" autoCapitalize="none" autoComplete="off" spellCheck="false" name="site" placeholder="https://example.com" required={way === 'site'} value={site} onChange={(e) => setSite(e.target.value)} />
+    </label>
+  );
+  return (
+    <form className="panel stack" style={{ gap: 20 }} onSubmit={submit}>
+      <fieldset className="ways">
+        <legend className="only-read">How do you want to hand in your app?</legend>
+        {WAYS.map(([id, name]) => <label key={id}><input type="radio" name="way" value={id} checked={way === id} onChange={() => { setWay(id); setProblem(null); }} />{name}</label>)}
+      </fieldset>
+      {way === 'zip' && <CodePicker choice={code} onChoose={(c) => { setCode(c); setProblem(null); }} onProblem={setProblem} />}
+      {way === 'github' && (
+        <label className="field">Address of the project on GitHub
+          <span className="hint">The project has to be public. For a private one, choose the folder instead.</span>
+          <input type="text" inputMode="url" autoCapitalize="none" autoComplete="off" spellCheck="false" name="github" placeholder="https://github.com/owner/project" required value={github} onChange={(e) => setGithub(e.target.value)} />
+        </label>
+      )}
+      {address}
+      <label className="tick"><input type="checkbox" name="mayTest" required checked={mayTest} onChange={(e) => setMayTest(e.target.checked)} />This app is mine, or I have permission to check it.</label>
+      {problem && <Message>{problem}</Message>}
+      {busy
+        ? <div role="status" className="stack" style={{ gap: 8 }}><span>{busy.step}{busy.share !== null && `, ${Math.round(busy.share * 100)}%`}</span><div className="progress"><i style={{ width: `${(busy.share ?? 0) * 100}%` }} /></div></div>
+        : <button type="submit" className="button">Start the check</button>}
+      <p className="small soft">Your code is read, never run, and deleted after the check.</p>
+    </form>
+  );
+}

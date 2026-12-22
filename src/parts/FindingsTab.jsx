@@ -1,0 +1,70 @@
+// All findings, with filters for the field, the severity and words.
+import { useRef, useState } from 'react';
+import { plural } from '../lib/format.js';
+import { filterFindings, SEVERITIES } from '../lib/report.js';
+import { FieldList } from './FieldList.jsx';
+import { Finding } from './Finding.jsx';
+import { SeverityMark } from './Marks.jsx';
+
+const NONE = { field: null, severity: null, text: '' };
+
+export function FindingsTab({ report, onHide }) {
+  const [filter, setFilter] = useState(NONE);
+  const [isHiddenList, setHiddenList] = useState(false);
+  const [undo, setUndo] = useState(null);
+  const heading = useRef(null);
+
+  const showsHidden = isHiddenList && report.hidden.length > 0;
+  const field = report.fields.find((f) => f.id === filter.field);
+  const names = Object.fromEntries(report.fields.map((f) => [f.id, f.name]));
+  const all = filterFindings(report.findings, report.hidden, { ...filter, severity: null, hidden: showsHidden });
+  const shown = filter.severity ? all.filter((f) => f.severity === filter.severity) : all;
+  const isFiltered = filter.field || filter.severity || filter.text;
+
+  const hide = async (key, isHidden) => {
+    if (!(await onHide(key, isHidden))) return;
+    setUndo(isHidden ? { key, title: report.findings.find((f) => f.key === key).title } : null);
+    // The finding is gone from the list, so the keyboard needs a new place to be.
+    heading.current?.focus();
+  };
+
+  return (
+    <div className="wrap section sheet">
+      <section className="stack" aria-labelledby="fields-heading">
+        <h2 id="fields-heading">Scores</h2>
+        <FieldList fields={report.fields} selected={filter.field} onSelect={(id) => setFilter({ ...filter, field: id, severity: null })} />
+        <p className="soft small">Choose a field to see only its findings.</p>
+      </section>
+      <section className="stack" aria-labelledby="findings-heading">
+        <h2 id="findings-heading" ref={heading} tabIndex={-1}>{showsHidden ? 'Marked as not a problem' : field ? field.name : 'What was found'}</h2>
+        {field && (
+          <div className="stack tight">
+            <p>{field.question}</p>
+            {field.why && <p>{field.why}</p>}
+            <p className="soft small">Not covered: {field.limits.join(' ')}</p>
+          </div>
+        )}
+        <div className="filters" role="group" aria-label="Severity">
+          {SEVERITIES.map((s) => {
+            const count = all.filter((f) => f.severity === s).length;
+            return <button key={s} type="button" aria-pressed={filter.severity === s} disabled={!count && filter.severity !== s} onClick={() => setFilter({ ...filter, severity: filter.severity === s ? null : s })}><SeverityMark severity={s} /> {count}</button>;
+          })}
+          <input type="search" aria-label="Search in the findings" placeholder="Search, such as a file name" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
+        </div>
+        <div role="status" className="small soft row">
+          <span>{undo ? `Marked as not a problem: ${undo.title}` : isFiltered ? `${plural(shown.length, 'finding')} shown` : ''}</span>
+          {undo && <button type="button" className="as-link" onClick={() => hide(undo.key, false)}>Undo</button>}
+          {!undo && isFiltered && <button type="button" className="as-link" onClick={() => setFilter(NONE)}>Show all</button>}
+        </div>
+        {shown.length > 0 && <div className="findings">{shown.map((f) => <Finding key={f.key} finding={f} fieldName={field ? null : names[f.field]} appName={report.app.name} isHidden={showsHidden} onHide={hide} />)}</div>}
+        {!shown.length && <p>{isFiltered ? emptyText(field) : 'Nothing was found in what could be checked. That does not prove there are no flaws.'}</p>}
+        {report.hidden.length > 0 && <button type="button" className="as-link start-self" onClick={() => { setHiddenList(!showsHidden); setFilter(NONE); setUndo(null); }}>{showsHidden ? 'Back to the findings' : `Show ${plural(report.hidden.length, 'finding')} marked as not a problem`}</button>}
+      </section>
+    </div>
+  );
+}
+
+function emptyText(field) {
+  if (field?.status === 'not-checked') return 'This field was not checked.';
+  return field ? 'Nothing was found here in what could be checked.' : 'No finding matches.';
+}

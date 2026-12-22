@@ -1,0 +1,32 @@
+import { useTitle } from '../lib/router.jsx';
+import { Opening } from '../parts/Frame.jsx';
+
+export function Privacy() {
+  useTitle('Your data');
+  return (
+    <>
+      <Opening title="What happens with your data"><p>The short version: your code is read, checked and deleted. Only the report stays.</p></Opening>
+      <div className="wrap section text">
+        <h2>Your code</h2>
+        <ul>
+          <li>If you choose a folder, your browser packs it. Private settings files such as <code>.env</code>, installed packages and the content of pictures never leave your computer.</li>
+          <li>The code is read on the server that runs SENTINEL. It is never run, and it is not sent to anyone else.</li>
+          <li>The uploaded ZIP is deleted as soon as the check ends, also when the check fails.</li>
+          <li>The report keeps a few lines of code around each flaw. Passwords and keys in those lines are hidden first.</li>
+        </ul>
+        <h2>What others get to see</h2>
+        <ul>
+          <li>To find known problems in packages, SENTINEL sends their names and versions to public databases: npm, PyPI and OSV. Your code, your name and the name of your app are not sent.</li>
+          <li>A GitHub link is opened on GitHub, and a live address is visited like any visitor would. Those sites see the visit in their own records.</li>
+          <li>There are no ads, no tracking and no outside scripts on these pages.</li>
+        </ul>
+        <h2>What is kept</h2>
+        <ul>
+          <li>Your email address, your password in a form that cannot be read back, and your reports. That is all.</li>
+          <li>One cookie keeps you signed in. It goes away when you sign out.</li>
+          <li>You can delete one report at a time, or your account with everything in it. Both happen right away.</li>
+        </ul>
+      </div>
+    </>
+  );
+}
