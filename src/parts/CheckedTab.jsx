@@ -57,7 +57,7 @@ export function CheckedTab({ report }) {
     <div className="wrap section stack" style={{ gap: 40 }}>
       <section className="stack">
         <h2>What was checked</h2>
-        {app.languages.length > 0 && <p>{app.languages.map((l) => `${l.name} (${plural(l.lines, 'line')})`).join(', ')}{app.frameworks.length > 0 && `. Built with ${app.frameworks.join(', ')}.`}</p>}
+        {app.languages.length > 0 && <p>{app.languages.map((l) => `${l.name} (${plural(l.lines, 'line')}${l.isRead === false ? ', not read' : ''})`).join(', ')}{app.frameworks.length > 0 && `. Built with ${app.frameworks.join(', ')}.`}</p>}
         <Matrix rows={coverage.filter((c) => c.status !== 'not-applicable')} fields={fields} />
         {others.length > 0 && <p className="soft small">Does not apply here: {others.map((c) => c.surface).join('; ')}.</p>}
         {notes.length > 0 && <ul className="plain-list">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
