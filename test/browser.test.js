@@ -20,6 +20,7 @@ const APP = {
   'package.json': '{"name":"corner-shop","scripts":{"start":"node server.js"}}',
   'server.js': "const express = require('express');\nconst app = express();\napp.get('/sum', (req, res) => {\n  res.json(eval(req.query.sum));\n});\napp.listen(3000);\n",
   'public/index.html': '<!doctype html><html lang="en"><head><title>Corner shop</title></head><body><h1>Corner shop</h1><img src="logo.png"></body></html>',
+  Dockerfile: 'FROM node:24-slim\nWORKDIR /app\nCOPY . .\nRUN npm install\nCMD ["node", "server.js"]\n',
   '.env': 'DATABASE_PASSWORD=never-send-this',
   'node_modules/left/index.js': 'module.exports = 1;',
 };
@@ -116,7 +117,7 @@ async function looksRight(page, name) {
 journey('from a folder to a report, and back to an empty list', async (page) => {
   await signUp(page);
   await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));
-  await page.getByText('3 files. Installed packages stay on your computer.').waitFor();
+  await page.getByText('4 files. Installed packages stay on your computer.').waitFor();
   await page.getByText('Left out, because they often hold passwords: corner-shop/.env').waitFor();
   await start(page);
   await finished(page);
@@ -125,7 +126,7 @@ journey('from a folder to a report, and back to an empty list', async (page) => 
   assert.ok(!(await page.content()).includes('never-send-this'));
 
   // One finding, from the list to the code.
-  const finding = page.locator('.finding', { hasText: 'User input is run as program code' });
+  const finding = page.locator('.finding:not(.chain)', { hasText: 'User input is run as program code' });
   await finding.locator('summary').click();
   await finding.getByText('server.js, line 4').waitFor();
   assert.match(await finding.locator('.here').innerText(), /eval\(req\.query\.sum\)/);
@@ -134,7 +135,7 @@ journey('from a folder to a report, and back to an empty list', async (page) => 
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Please fix this flaw in corner-shop: User input is run as program code/);
 
   // Filters.
-  const all = await page.locator('.finding').count();
+  const all = await page.locator('.finding:not(.chain)').count();
   await page.getByRole('button', { name: /^Accessibility/ }).click();
   await page.getByRole('heading', { name: 'Accessibility' }).waitFor();
   assert.ok((await page.locator('.finding').count()) < all);
@@ -167,6 +168,47 @@ journey('from a folder to a report, and back to an empty list', async (page) => 
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Delete the report' }).click();
   await page.getByText('Your reports will appear here.').waitFor();
+});
+
+journey('chains lead to their flaws, and things to try can be ticked off', async (page) => {
+  await signUp(page);
+  await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));
+  await start(page);
+  await finished(page);
+  const chain = page.locator('.chain', { hasText: 'One request can take over the whole server' });
+  await chain.locator('summary').click();
+  const second = chain.getByRole('button').nth(1);
+  const title = await second.innerText();
+  await second.click();
+  const flaw = page.locator('.finding[open]:not(.chain)', { hasText: title });
+  await flaw.getByText('Dockerfile, line').first().waitFor();
+  assert.ok((await page.evaluate(() => document.activeElement.innerText)).includes(title), 'the keyboard is at the flaw');
+
+  // A chain ends when one of its flaws is no problem.
+  await flaw.getByRole('button', { name: 'Not a problem' }).click();
+  await page.getByText(`Marked as not a problem: ${title}`).waitFor();
+  assert.equal(await chain.count(), 0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await chain.waitFor();
+
+  await page.getByRole('link', { name: 'Try it yourself' }).click();
+  await page.getByText(/^0 of \d+ done\./).waitFor();
+  await page.getByLabel('Use the largest letters').check();
+  await page.reload();
+  await page.getByText(/^1 of \d+ done\./).waitFor();
+  assert.ok(await page.getByLabel('Use the largest letters').isChecked());
+  await page.getByLabel('Use the largest letters').uncheck();
+  await page.getByText(/^0 of \d+ done\./).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+
+  // Nothing stays behind in the browser when the account is gone.
+  await page.getByLabel('Use the largest letters').check();
+  assert.equal(await page.evaluate(() => localStorage.length), 1);
+  await page.getByRole('link', { name: 'Account' }).click();
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: /^Delete my account/ }).click();
+  await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
 });
 
 journey('checking again after a fix shows what changed', async (page) => {
@@ -296,20 +338,22 @@ journey('an ended session leads to the sign-in page and back, and reports stay p
 });
 
 journey('the whole report can be printed', async (page) => {
-  await page.addInitScript(() => {
-    window.print = () => {
-      window.printed = document.body.innerText;
-      window.dispatchEvent(new Event('afterprint'));
-    };
-  });
   await signUp(page);
   await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));
   await start(page);
   await finished(page);
-  await page.getByRole('button', { name: 'Print or save as PDF' }).click();
-  await page.waitForFunction(() => window.printed);
+  // Also when someone uses the menu of the browser, on another part of the report.
+  await page.getByRole('link', { name: 'What was checked' }).click();
+  await page.getByRole('heading', { name: 'What needs a person' }).waitFor();
+  await page.evaluate(() => window.addEventListener('beforeprint', () => { window.printed = document.body.innerText; }));
+  await page.pdf();
   const printed = await page.evaluate(() => window.printed);
-  for (const part of ['User input is run as program code', 'How to fix it', 'What needs a person']) assert.ok(printed.includes(part), part);
+  for (const part of ['One request can take over the whole server', 'User input is run as program code', 'How to fix it', 'Things only you can try', 'What needs a person']) assert.ok(printed.includes(part), part);
+  await page.waitForFunction(() => !document.querySelector('.printed'));
+  await page.getByRole('link', { name: /^Findings/ }).click();
+  await page.evaluate(() => { window.print = () => { window.asked = true; }; });
+  await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+  assert.ok(await page.evaluate(() => window.asked));
   await page.getByLabel('Search in the findings').waitFor();
 });
 
@@ -328,6 +372,9 @@ for (const [layoutName, layout] of Object.entries(LAYOUTS)) {
     await finished(page);
     for (const summary of (await page.locator('.finding summary').all()).slice(0, 3)) await summary.click();
     await looksRight(page, 'the findings');
+    await page.getByRole('link', { name: 'Try it yourself' }).click();
+    await page.getByLabel('Type unusual text').check();
+    await looksRight(page, 'things to try');
     await page.getByRole('link', { name: 'What was checked' }).click();
     await looksRight(page, 'what was checked');
     await page.getByRole('button', { name: 'Delete' }).click();

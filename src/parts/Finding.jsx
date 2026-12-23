@@ -63,7 +63,7 @@ export function Finding({ finding: f, fieldName, appName, isHidden, onHide }) {
   const [copied, setCopied] = useState('');
   const copy = async () => setCopied((await copyText(asTask(f, appName))) ? 'Copied. Now paste it where you need it.' : 'Your browser did not allow copying.');
   return (
-    <details className="finding" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="finding" id={f.id} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <SeverityMark severity={f.severity} />
         <span>

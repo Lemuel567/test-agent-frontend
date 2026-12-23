@@ -38,9 +38,15 @@ export function About() {
           </div>
         </div>
         <div className="text">
+          <h2>Which apps it knows</h2>
+          <p>Websites, servers and APIs. Phone apps for Android and iPhone, also made with Flutter or React Native. Apps with AI features. The settings of servers and cloud accounts, such as Docker, Kubernetes, Terraform and nginx.</p>
+          <p>JavaScript, TypeScript, Python and PHP get the deepest checks. Java, Kotlin, C#, Go, Ruby, Dart and Swift are searched for well-known risky patterns.</p>
           <h2>How the scores work</h2>
           <p>Each field starts at 100 and loses points for every flaw. Serious flaws, flaws SENTINEL is sure about and flaws in many places cost more. Things marked “Check by hand” cost little.</p>
           <p>The total counts security most. With a critical flaw it is never above 39, with a high-risk flaw never above 69, and with a medium one never above 89.</p>
+          <h2>Chains, and things to try yourself</h2>
+          <p>Two small flaws can add up to a big one. A login that allows endless tries is bad, and with short passwords it is much worse. The report shows such chains first.</p>
+          <p>Some flaws only show up when a person uses the app, such as paying less than an order costs. So each report also lists tests that fit your app, with the steps to take and what should happen.</p>
           <h2>No tool finds everything</h2>
           <p>A good score means that nothing was found in what could be checked. It does not prove that an app is safe. For an app that handles money, health or other sensitive data, also have a person test it.</p>
           <p>SENTINEL can also be wrong. When a finding is fine in your case, mark it as “Not a problem” and it stops counting, in this report and the next ones.</p>

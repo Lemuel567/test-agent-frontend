@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { go, useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
+import { forgetTicks } from '../lib/ticks.js';
 import { Opening } from '../parts/Frame.jsx';
 import { Message } from '../parts/Marks.jsx';
 
@@ -18,6 +19,7 @@ export function Account() {
     setProblem(null);
     try {
       await api.deleteAccount(password);
+      forgetTicks();
       setUser(null);
       go('/');
     } catch (err) {

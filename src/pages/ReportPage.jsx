@@ -1,11 +1,13 @@
 // One check: how far it is, or the finished report.
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { api } from '../lib/api.js';
 import { plural, timeAgo } from '../lib/format.js';
 import { usePoll } from '../lib/poll.js';
 import { levelOf } from '../lib/report.js';
 import { go, Link, useAddress, useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
+import { forgetTicks } from '../lib/ticks.js';
 import { AddressesTab } from '../parts/AddressesTab.jsx';
 import { AskFirst } from '../parts/AskFirst.jsx';
 import { ChangesTab } from '../parts/ChangesTab.jsx';
@@ -14,6 +16,7 @@ import { FindingsTab } from '../parts/FindingsTab.jsx';
 import { Opening } from '../parts/Frame.jsx';
 import { LevelIcon, Message } from '../parts/Marks.jsx';
 import { Printed } from '../parts/Printed.jsx';
+import { TryTab } from '../parts/TryTab.jsx';
 
 const isOpen = (scan) => scan?.status === 'waiting' || scan?.status === 'running';
 
@@ -94,6 +97,7 @@ function RemoveButton({ scan, label, title, text, yes }) {
     setBusy(true);
     try {
       await api.remove(scan.id);
+      forgetTicks(scan.id);
       go('/');
     } catch (err) {
       setProblem(explain(err));
@@ -119,14 +123,16 @@ function Finished({ scan, report, onChange }) {
   const { app, verdict } = report;
   const count = report.findings.length - report.hidden.length;
 
-  // The page changes into one long version first, and changes back when the print window closes.
+  // The page changes into one long version just before it is printed, and back afterwards.
   useEffect(() => {
-    if (!isPrinting) return undefined;
-    const back = () => setPrinting(false);
-    window.addEventListener('afterprint', back);
-    window.print();
-    return () => window.removeEventListener('afterprint', back);
-  }, [isPrinting]);
+    const change = (e) => flushSync(() => setPrinting(e.type === 'beforeprint'));
+    window.addEventListener('beforeprint', change);
+    window.addEventListener('afterprint', change);
+    return () => {
+      window.removeEventListener('beforeprint', change);
+      window.removeEventListener('afterprint', change);
+    };
+  }, []);
 
   const hide = async (key, isHidden) => {
     try {
@@ -142,6 +148,7 @@ function Finished({ scan, report, onChange }) {
   const tabs = [
     { id: 'findings', name: `Findings (${count})`, show: () => <FindingsTab report={report} onHide={hide} /> },
     report.comparison && { id: 'changes', name: 'Since last time', show: () => <ChangesTab report={report} /> },
+    report.tryouts?.length > 0 && { id: 'try', name: 'Try it yourself', show: () => <TryTab report={report} id={scan.id} /> },
     report.endpoints.length > 0 && { id: 'addresses', name: 'Server addresses', show: () => <AddressesTab report={report} /> },
     { id: 'checked', name: 'What was checked', show: () => <CheckedTab report={report} /> },
   ].filter(Boolean);
@@ -159,7 +166,7 @@ function Finished({ scan, report, onChange }) {
             <div className="facts">{facts.map((f) => <span key={f}>{f}</span>)}</div>
             <div className="row actions">
               <Link className="button slim" to={`/?again=${scan.id}`}>Check again</Link>
-              <button type="button" className="button plain slim" onClick={() => setPrinting(true)}>Print or save as PDF</button>
+              <button type="button" className="button plain slim" onClick={() => window.print()}>Print or save as PDF</button>
               <a className="button plain slim" href={`/api/scans/${scan.id}/report.md`} download>Download as text</a>
               <RemoveButton scan={scan} label="Delete" title={`Delete the report about ${app.name}?`} text="This cannot be undone." yes="Delete the report" />
             </div>
@@ -171,7 +178,7 @@ function Finished({ scan, report, onChange }) {
         </nav>
       </div>
       {problem && <div className="wrap section"><Message>{problem}</Message></div>}
-      {isPrinting ? <Printed report={report} /> : tab.show()}
+      {isPrinting ? <Printed report={report} id={scan.id} /> : tab.show()}
     </>
   );
 }

@@ -24,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. The pages change as you save. Requests to `/api` go to the backend on port 4000. If it runs somewhere else, set `BACKEND_URL`, such as `BACKEND_URL=http://localhost:4100 npm run dev`.
+Open <http://localhost:5173>. The pages change as you save. Requests to `/api` go to the backend on port 4000. If it runs somewhere else, set `BACKEND_URL` to its address, such as `http://localhost:4100`, before you start.
 
 When you are done, build the pages. The backend serves them from the `dist` folder:
 

@@ -24,6 +24,7 @@ export function Privacy() {
         <ul>
           <li>Your email address, your password in a form that cannot be read back, and your reports. That is all.</li>
           <li>One cookie keeps you signed in. It goes away when you sign out.</li>
+          <li>What you tick off under “Try it yourself” stays in your own browser. It is not sent to the server.</li>
           <li>You can delete one report at a time, or your account with everything in it. Both happen right away.</li>
         </ul>
       </div>

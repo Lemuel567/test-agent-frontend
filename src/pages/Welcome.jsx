@@ -46,7 +46,7 @@ export function Welcome() {
       )}
       <div className="wrap section stack">
         <h2>What it cannot do</h2>
-        <p>No tool finds every flaw. SENTINEL never attacks an app and cannot tell whether your business rules are right. Every report lists what was not checked, so you know where a person has to look. <Link to="/about">Read more about the checks</Link>.</p>
+        <p>No tool finds every flaw. SENTINEL never attacks an app and cannot tell whether your business rules are right. So every report lists what was not checked, and gives you tests that fit your app to do by hand. <Link to="/about">Read more about the checks</Link>.</p>
       </div>
     </>
   );

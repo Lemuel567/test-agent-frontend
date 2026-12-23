@@ -5,6 +5,16 @@ import { filterFindings, SEVERITIES } from '../lib/report.js';
 import { FieldList } from './FieldList.jsx';
 import { Finding } from './Finding.jsx';
 import { SeverityMark } from './Marks.jsx';
+import { Together } from './Together.jsx';
+
+// Opens a finding further down in the list and goes there.
+function openFinding({ id }) {
+  const place = document.getElementById(id);
+  if (!place) return;
+  place.open = true;
+  place.querySelector('summary').focus({ preventScroll: true });
+  place.scrollIntoView({ block: 'start' });
+}
 
 const NONE = { field: null, severity: null, text: '' };
 
@@ -35,31 +45,34 @@ export function FindingsTab({ report, onHide }) {
         <FieldList fields={report.fields} selected={filter.field} onSelect={(id) => setFilter({ ...filter, field: id, severity: null })} />
         <p className="soft small">Choose a field to see only its findings.</p>
       </section>
-      <section className="stack" aria-labelledby="findings-heading">
-        <h2 id="findings-heading" ref={heading} tabIndex={-1}>{showsHidden ? 'Marked as not a problem' : field ? field.name : 'What was found'}</h2>
-        {field && (
-          <div className="stack tight">
-            <p>{field.question}</p>
-            {field.why && <p>{field.why}</p>}
-            <p className="soft small">Not covered: {field.limits.join(' ')}</p>
+      <div className="stack" style={{ gap: 36 }}>
+        {!isFiltered && !showsHidden && <Together report={report} onOpen={openFinding} />}
+        <section className="stack" aria-labelledby="findings-heading">
+          <h2 id="findings-heading" ref={heading} tabIndex={-1}>{showsHidden ? 'Marked as not a problem' : field ? field.name : 'What was found'}</h2>
+          {field && (
+            <div className="stack tight">
+              <p>{field.question}</p>
+              {field.why && <p>{field.why}</p>}
+              <p className="soft small">Not covered: {field.limits.join(' ')}</p>
+            </div>
+          )}
+          <div className="filters" role="group" aria-label="Severity">
+            {SEVERITIES.map((s) => {
+              const count = all.filter((f) => f.severity === s).length;
+              return <button key={s} type="button" aria-pressed={filter.severity === s} disabled={!count && filter.severity !== s} onClick={() => setFilter({ ...filter, severity: filter.severity === s ? null : s })}><SeverityMark severity={s} /> {count}</button>;
+            })}
+            <input type="search" aria-label="Search in the findings" placeholder="Search, such as a file name" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
           </div>
-        )}
-        <div className="filters" role="group" aria-label="Severity">
-          {SEVERITIES.map((s) => {
-            const count = all.filter((f) => f.severity === s).length;
-            return <button key={s} type="button" aria-pressed={filter.severity === s} disabled={!count && filter.severity !== s} onClick={() => setFilter({ ...filter, severity: filter.severity === s ? null : s })}><SeverityMark severity={s} /> {count}</button>;
-          })}
-          <input type="search" aria-label="Search in the findings" placeholder="Search, such as a file name" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
-        </div>
-        <div role="status" className="small soft row">
-          <span>{undo ? `Marked as not a problem: ${undo.title}` : isFiltered ? `${plural(shown.length, 'finding')} shown` : ''}</span>
-          {undo && <button type="button" className="as-link" onClick={() => hide(undo.key, false)}>Undo</button>}
-          {!undo && isFiltered && <button type="button" className="as-link" onClick={() => setFilter(NONE)}>Show all</button>}
-        </div>
-        {shown.length > 0 && <div className="findings">{shown.map((f) => <Finding key={f.key} finding={f} fieldName={field ? null : names[f.field]} appName={report.app.name} isHidden={showsHidden} onHide={hide} />)}</div>}
-        {!shown.length && <p>{isFiltered ? emptyText(field) : 'Nothing was found in what could be checked. That does not prove there are no flaws.'}</p>}
-        {report.hidden.length > 0 && <button type="button" className="as-link start-self" onClick={() => { setHiddenList(!showsHidden); setFilter(NONE); setUndo(null); }}>{showsHidden ? 'Back to the findings' : `Show ${plural(report.hidden.length, 'finding')} marked as not a problem`}</button>}
-      </section>
+          <div role="status" className="small soft row">
+            <span>{undo ? `Marked as not a problem: ${undo.title}` : isFiltered ? `${plural(shown.length, 'finding')} shown` : ''}</span>
+            {undo && <button type="button" className="as-link" onClick={() => hide(undo.key, false)}>Undo</button>}
+            {!undo && isFiltered && <button type="button" className="as-link" onClick={() => setFilter(NONE)}>Show all</button>}
+          </div>
+          {shown.length > 0 && <div className="findings">{shown.map((f) => <Finding key={f.key} finding={f} fieldName={field ? null : names[f.field]} appName={report.app.name} isHidden={showsHidden} onHide={hide} />)}</div>}
+          {!shown.length && <p>{isFiltered ? emptyText(field) : 'Nothing was found in what could be checked. That does not prove there are no flaws.'}</p>}
+          {report.hidden.length > 0 && <button type="button" className="as-link start-self" onClick={() => { setHiddenList(!showsHidden); setFilter(NONE); setUndo(null); }}>{showsHidden ? 'Back to the findings' : `Show ${plural(report.hidden.length, 'finding')} marked as not a problem`}</button>}
+        </section>
+      </div>
     </div>
   );
 }
