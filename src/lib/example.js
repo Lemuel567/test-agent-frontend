@@ -6,11 +6,11 @@ export const EXAMPLE = {
   title: 'Not safe to use yet',
   fields: [
     { id: 'security', name: 'Security', status: 'checked', score: 5 },
-    { id: 'privacy', name: 'Privacy', status: 'checked', score: 89 },
+    { id: 'privacy', name: 'Privacy', status: 'checked', score: 88 },
     { id: 'dependencies', name: 'Third-party packages', status: 'checked', score: 2 },
     { id: 'reliability', name: 'Bugs and reliability', status: 'checked', score: 87 },
     { id: 'performance', name: 'Speed', status: 'checked', score: 100 },
-    { id: 'accessibility', name: 'Accessibility', status: 'checked', score: 62 },
+    { id: 'accessibility', name: 'Accessibility', status: 'checked', score: 60 },
     { id: 'web', name: 'Mobile, links and search', status: 'checked', score: 84 },
     { id: 'quality', name: 'Code quality', status: 'checked', score: 83 },
     { id: 'architecture', name: 'Structure', status: 'checked', score: 100 },
