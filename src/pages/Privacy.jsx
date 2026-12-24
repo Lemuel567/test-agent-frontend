@@ -16,7 +16,7 @@ export function Privacy() {
         </ul>
         <h2>What others get to see</h2>
         <ul>
-          <li>To find known problems in packages, SENTINEL sends their names and versions to public databases: npm, PyPI and OSV. Your code, your name and the name of your app are not sent.</li>
+          <li>To find known problems in packages, SENTINEL sends their names and versions to public databases: npm, PyPI, OSV and Maven Central. Your code, your name and the name of your app are not sent.</li>
           <li>A GitHub link is opened on GitHub, and a live address is visited like any visitor would. Those sites see the visit in their own records.</li>
           <li>There are no ads, no tracking and no outside scripts on these pages.</li>
         </ul>
