@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from './lib/api.js';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { api, lateness } from './lib/api.js';
 import { useAddress } from './lib/router.jsx';
 import { SessionContext } from './lib/session.js';
 import { Message } from './parts/Marks.jsx';
@@ -33,6 +33,7 @@ export function App() {
   const path = useAddress().split('?')[0].replace(/\/$/, '');
   const [session, setSession] = useState(null);
   const [problem, setProblem] = useState(null);
+  const isLate = useSyncExternalStore(lateness.watch, lateness.isLate);
   const main = useRef(null);
   const shownPath = useRef(path);
 
@@ -61,6 +62,7 @@ export function App() {
     <SessionContext value={value}>
       <a className="skip" href="#main">Skip to the content</a>
       <Header path={path} />
+      <p role="status" className={isLate ? 'late' : 'only-read'}>{isLate && 'Waiting for the server. If nobody used it for a while, it needs about a minute to wake up.'}</p>
       <main id="main" tabIndex={-1} ref={main}>
         {value && pageFor(path, value.user)}
         {problem && <div className="wrap section"><Message>{problem}</Message></div>}

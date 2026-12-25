@@ -342,6 +342,24 @@ journey('problems are explained where they happen', async (page) => {
   await page.getByText('Your reports will appear here.').waitFor();
 });
 
+journey('the page says so when the server has to wake up first', async (page) => {
+  await signUp(page);
+  let wakeUp;
+  const isAwake = new Promise((resolve) => { wakeUp = resolve; });
+  await page.route('**/api/learning', async (route) => {
+    await isAwake;
+    await route.continue();
+  });
+  await page.getByRole('link', { name: 'What it learned' }).click();
+  const hint = page.getByText('Waiting for the server.');
+  assert.equal(await hint.count(), 0);
+  await hint.waitFor({ timeout: 8000 });
+  await looksRight(page, 'waiting for the server');
+  wakeUp();
+  await hint.waitFor({ state: 'detached' });
+  await page.getByRole('heading', { name: 'How it learns' }).waitFor();
+});
+
 journey('a running check can be stopped', async (page) => {
   const silent = http.createServer(() => {}).listen(0, '127.0.0.1');
   await new Promise((r) => silent.on('listening', r));

@@ -23,7 +23,7 @@ export function Privacy() {
         <h2>What is kept</h2>
         <ul>
           <li>Your email address, your password in a form that cannot be read back, your reports, and what you say about the findings. That is all.</li>
-          <li>It is kept on the server that runs SENTINEL. Other users cannot see it, but whoever runs that server could.</li>
+          <li>It is kept on the server that runs SENTINEL, or in a database that only this server uses. Other users cannot see it, but whoever runs SENTINEL could.</li>
           <li>SENTINEL only learns from an app when you allow it. It then uses your answers, the kind of flaw and the programming language, never your code. A note about a flaw that it missed can be read by whoever runs this SENTINEL.</li>
           <li>One cookie keeps you signed in. It goes away when you sign out.</li>
           <li>What you tick off under “Try it yourself” stays in your own browser. It is not sent to the server.</li>

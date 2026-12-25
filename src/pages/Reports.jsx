@@ -61,7 +61,7 @@ export function Reports() {
   return (
     <>
       <Opening title={again ? `Check ${again.name} again` : 'Check an app'}>
-        <p>{again ? 'The new report shows what was fixed since the last one and what is new.' : 'Hand in the code, a GitHub link or a live address. A check usually takes less than a minute.'}</p>
+        <p>{again ? 'The new report shows what was fixed since the last one and what is new.' : 'Hand in the code, a GitHub link or a live address. A check usually takes less than a minute, and longer for a large app.'}</p>
       </Opening>
       <div className="wrap section home">
         {/* An earlier check changes how the form starts, so wait until it is known. */}

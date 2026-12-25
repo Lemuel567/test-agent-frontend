@@ -6,15 +6,34 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = 'SENTINEL cannot be reached. Check your connection and try again.';
+const OFFLINE = 'SENTINEL cannot be reached. Check your connection and try again in a minute.';
+
+// Whether an answer takes long. A free server that nobody used for a while is asleep, and needs about a minute to wake up.
+const late = new Set();
+const watchers = new Set();
+const tell = () => watchers.forEach((watcher) => watcher());
+export const lateness = {
+  watch(watcher) {
+    watchers.add(watcher);
+    return () => watchers.delete(watcher);
+  },
+  isLate: () => late.size > 0,
+};
 
 async function ask(method, path, { body, signal } = {}) {
   let response;
+  const timer = setTimeout(() => {
+    late.add(timer);
+    tell();
+  }, 5000);
   try {
     response = await fetch(`/api${path}`, { method, signal, headers: body === undefined ? {} : { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (err) {
     if (err.name === 'AbortError') throw err;
     throw new ApiError(OFFLINE, 0);
+  } finally {
+    clearTimeout(timer);
+    if (late.delete(timer)) tell();
   }
   if (response.status === 204) return null;
   const answer = await response.json().catch(() => null);
