@@ -6,20 +6,21 @@ import { packFiles } from '../lib/pack.js';
 import { go } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { CodePicker } from './CodePicker.jsx';
-import { Message } from './Marks.jsx';
+import { Message, WayIcon } from './Marks.jsx';
 import { LEARN_HINT } from './Teach.jsx';
 
 const WAYS = [['zip', 'Folder or ZIP'], ['github', 'GitHub link'], ['site', 'Live address']];
 
 // again: an earlier check of the same app, to compare with.
-export function StartForm({ again = null }) {
+// from: a check whose details are filled in. That is the same one, or one that failed.
+export function StartForm({ again, from }) {
   const { settings, explain } = useSession();
-  const [way, setWay] = useState(again?.kind ?? 'zip');
+  const [way, setWay] = useState(from?.kind ?? 'zip');
   const [code, setCode] = useState(null);
-  const [github, setGithub] = useState(again?.kind === 'github' ? again.target : '');
-  const [site, setSite] = useState((again?.kind === 'site' ? again.target : again?.site) ?? '');
+  const [github, setGithub] = useState(from?.kind === 'github' ? from.target : '');
+  const [site, setSite] = useState((from?.kind === 'site' ? from.target : from?.site) ?? '');
   const [mayTest, setMayTest] = useState(false);
-  const [mayLearn, setMayLearn] = useState(again?.mayLearn ?? false);
+  const [mayLearn, setMayLearn] = useState(from?.mayLearn ?? false);
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(null); // { step, share }
 
@@ -57,7 +58,7 @@ export function StartForm({ again = null }) {
     <form className="panel stack" style={{ gap: 20 }} onSubmit={submit}>
       <fieldset className="ways">
         <legend className="only-read">How do you want to hand in your app?</legend>
-        {WAYS.map(([id, name]) => <label key={id}><input type="radio" name="way" value={id} checked={way === id} onChange={() => { setWay(id); setProblem(null); }} />{name}</label>)}
+        {WAYS.map(([id, name]) => <label key={id}><input type="radio" name="way" value={id} checked={way === id} onChange={() => { setWay(id); setProblem(null); }} /><WayIcon way={id} />{name}</label>)}
       </fieldset>
       {way === 'zip' && <CodePicker choice={code} onChoose={(c) => { setCode(c); setProblem(null); }} onProblem={setProblem} />}
       {way === 'github' && (

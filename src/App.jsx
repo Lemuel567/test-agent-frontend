@@ -6,6 +6,7 @@ import { Message } from './parts/Marks.jsx';
 import { Footer, Header } from './parts/Frame.jsx';
 import { About } from './pages/About.jsx';
 import { Account } from './pages/Account.jsx';
+import { Example } from './pages/Example.jsx';
 import { Home } from './pages/Home.jsx';
 import { Learning } from './pages/Learning.jsx';
 import { NotFound } from './pages/NotFound.jsx';
@@ -24,6 +25,7 @@ function pageFor(path, user) {
     case '/account': return user ? <Account /> : signIn;
     case '/learning': return user ? <Learning /> : signIn;
     case '/about': return <About />;
+    case '/example': return <Example />;
     case '/privacy': return <Privacy />;
     default: return <NotFound />;
   }

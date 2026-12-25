@@ -47,6 +47,7 @@ export const api = {
   signIn: (email, password) => ask('POST', '/auth/login', { body: { email, password } }),
   signUp: (email, password) => ask('POST', '/auth/register', { body: { email, password } }),
   signOut: () => ask('POST', '/auth/logout', { body: {} }),
+  changePassword: (password, newPassword) => ask('PUT', '/auth/me/password', { body: { password, newPassword } }),
   deleteAccount: (password) => ask('DELETE', '/auth/me', { body: { password } }),
   scans: (signal) => ask('GET', '/scans', { signal }).then((a) => a.scans),
   scan: (id, signal) => ask('GET', `/scans/${encodeURIComponent(id)}`, { signal }).then((a) => a.scan),

@@ -11,7 +11,10 @@ export function TryTab({ report, id }) {
       <div className="stack tight text">
         <h2>Things only you can try</h2>
         <p>Some flaws only show up when a person uses the app. These tests fit yours. Use a copy with made-up accounts, not the one your customers use.</p>
-        <p role="status" className="soft small">{done} of {tryouts.length} done. Your ticks stay in this browser.</p>
+        <div className="stack tight narrow">
+          <p role="status" className="soft small">{done} of {tryouts.length} done. Your ticks stay in this browser.</p>
+          <div className="progress slim-progress"><i style={{ width: `${(done / tryouts.length) * 100}%` }} /></div>
+        </div>
       </div>
       {parts.map((part) => (
         <section key={part} className="stack">

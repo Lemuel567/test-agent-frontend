@@ -16,7 +16,7 @@ export const useAddress = () => useSyncExternalStore(subscribe, () => window.loc
 export function go(to, { replace = false } = {}) {
   window.history[replace ? 'replaceState' : 'pushState'](null, '', to);
   window.dispatchEvent(new Event(CHANGED));
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 export function Link({ to, onClick, children, ...rest }) {

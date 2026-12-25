@@ -1,16 +1,21 @@
 // The top and bottom of every page.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { go, Link } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
-import { Message } from './Marks.jsx';
+import { Logo, Message } from './Marks.jsx';
 
 export function Header({ path }) {
   const session = useSession();
+  const [isOpen, setOpen] = useState(false); // The menu, which is folded on a phone
   const [isBusy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
-  const at = (to) => ({ to: to || '/', 'aria-current': path === to ? 'page' : undefined });
+  const menuButton = useRef(null);
+  const close = () => setOpen(false);
+  useEffect(close, [path]); // Also when someone goes back
+  const at = (to) => ({ to: to || '/', onClick: close, 'aria-current': path === to ? 'page' : !to && path.startsWith('/reports/') ? 'true' : undefined });
   const signOut = async () => {
+    close();
     setBusy(true);
     setProblem(null);
     try {
@@ -23,18 +28,28 @@ export function Header({ path }) {
     }
     setBusy(false);
   };
+  const onKeyDown = (e) => {
+    if (e.key !== 'Escape' || !isOpen) return;
+    close();
+    menuButton.current.focus();
+  };
   return (
-    <header className="band">
+    <header className="band" onKeyDown={onKeyDown}>
       <div className="wrap bar">
-        <Link className="brand" to="/"><img src="/icon.svg" alt="" width="30" height="30" />SENTINEL</Link>
-        <nav aria-label="Main">
+        <Link className="brand" to="/" onClick={close}><Logo />SENTINEL</Link>
+        {session?.user && (
+          <button ref={menuButton} type="button" className="menu-button" aria-expanded={isOpen} aria-controls="menu" onClick={() => setOpen(!isOpen)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={isOpen ? 'm5 5 10 10M15 5 5 15' : 'M3 5.5h14M3 10h14M3 14.5h14'} /></svg>Menu
+          </button>
+        )}
+        <nav id="menu" aria-label="Main" className={session?.user ? `menu${isOpen ? ' open' : ''}` : undefined}>
           {session?.user && <Link {...at('')}>Your reports</Link>}
           <Link {...at('/about')}>What it checks</Link>
           {session?.user && <Link {...at('/learning')}>What it learned</Link>}
           {session?.user && <Link {...at('/account')}>Account</Link>}
+          {session?.user && <button type="button" onClick={signOut} disabled={isBusy}>Sign out</button>}
           {session && !session.user && <Link {...at('/sign-in')}>Sign in</Link>}
         </nav>
-        {session?.user && <button type="button" className="as-link" onClick={signOut} disabled={isBusy}>Sign out</button>}
       </div>
       {problem && <div className="wrap"><Message>{problem}</Message></div>}
     </header>
@@ -46,7 +61,7 @@ export function Footer() {
     <footer>
       <div className="wrap row">
         <span>SENTINEL reads and looks. It never attacks an app.</span>
-        <span className="row"><Link to="/about">What it checks</Link><Link to="/privacy">Your data</Link></span>
+        <span className="row"><Link to="/about">What it checks</Link><Link to="/example">Example report</Link><Link to="/privacy">Your data</Link></span>
       </div>
     </footer>
   );

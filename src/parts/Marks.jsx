@@ -1,6 +1,16 @@
 // Small signs that go with a word. Each level has its own shape, so nobody has to tell colors apart.
 import { levelOf, SEVERITY } from '../lib/report.js';
 
+// The sign of SENTINEL, for the dark band on top of each page.
+export function Logo() {
+  return (
+    <svg width="31" height="22" viewBox="5 7.4 24.2 17.2" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 9.5h10M7 16h7M7 22.5h10" stroke="var(--sky)" strokeWidth="3" />
+      <path d="m18 16.5 3.2 3.2L27 12" stroke="#fff" strokeWidth="3.4" />
+    </svg>
+  );
+}
+
 const COLORS = { critical: 'var(--poor)', high: 'var(--weak)', medium: 'var(--fair)', low: 'var(--low)', info: 'none' };
 const SHAPES = {
   critical: <path d="M5.3.8h5.4l4 4v6.4l-4 4H5.3l-4-4V4.8z" />,
@@ -42,8 +52,29 @@ export function LevelIcon({ score, size = 18 }) {
   );
 }
 
+// A score as a large number, with a bar in the color of its level.
+export function Total({ score, isSmall = false }) {
+  const level = levelOf(score);
+  return (
+    <div className={`total level-${level.id}${isSmall ? ' small-total' : ''}`}>
+      <span className="score">{score}{isSmall ? <span className="only-read"> out of 100, {level.name}</span> : <small>of 100<span className="only-read">, {level.name}</span></small>}</span>
+      <span className="meter"><i style={{ width: `${score}%` }} /></span>
+    </div>
+  );
+}
+
+// The three ways to hand in an app.
+const WAYS = {
+  zip: <path d="M3 6.6C3 5.7 3.7 5 4.6 5h4.1l2.2 2.5h8.5c.9 0 1.6.7 1.6 1.6v8.3c0 .9-.7 1.6-1.6 1.6H4.6c-.9 0-1.6-.7-1.6-1.6z" />,
+  github: <><circle cx="7" cy="5.5" r="2.4" /><circle cx="7" cy="18.5" r="2.4" /><circle cx="17" cy="8" r="2.4" /><path d="M7 7.9v8.2M17 10.4c0 3.9-4.6 3.7-8 5.9" /></>,
+  site: <><circle cx="12" cy="12" r="9" /><path d="M3.4 9.2h17.2M3.4 14.8h17.2M12 3c-5 5.4-5 12.6 0 18M12 3c5 5.4 5 12.6 0 18" /></>,
+};
+export function WayIcon({ way }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{WAYS[way]}</svg>;
+}
+
 export function Arrow() {
-  return <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.5 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  return <svg className="arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.5 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
 export function Message({ children, isCalm = false }) {

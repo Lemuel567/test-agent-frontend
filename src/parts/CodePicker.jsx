@@ -54,7 +54,13 @@ export function CodePicker({ choice, onChoose, onProblem }) {
       <div role="status">
         {isReading && <strong>Reading the folder…</strong>}
         {!isReading && choice && <><strong>{choice.name}</strong><div className="soft">{describe(choice)}</div></>}
-        {!isReading && !choice && <><strong>Drop your project here</strong><div className="soft">or choose it on your computer</div></>}
+        {!isReading && !choice && (
+          <>
+            {/* Nobody can drop anything on a phone. */}
+            <div className="with-mouse"><strong>Drop your project here</strong><div className="soft">or choose it on your computer</div></div>
+            <strong className="with-finger">Choose your project</strong>
+          </>
+        )}
         {!isReading && left.length > 0 && <div className="soft small">Left out, because they often hold passwords: {left.slice(0, 3).join(', ')}{left.length > 3 ? ` and ${left.length - 3} more` : ''}</div>}
       </div>
       <div className="row middle">

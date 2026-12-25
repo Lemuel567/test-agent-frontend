@@ -4,14 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0b1f4b" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#10245a" media="(prefers-color-scheme: dark)" />
     <title>SENTINEL: have your app inspected</title>
     <meta name="description" content="Hand in your app and get a report of its flaws in 11 fields, from security to accessibility, with how to fix each one." />
+    <meta property="og:type" content="website" />
     <meta property="og:title" content="SENTINEL: have your app inspected" />
     <meta property="og:description" content="A report of your app's flaws in 11 fields, with how to fix each one." />
+    <!-- The server puts its own address in front, because other sites only show a picture with a whole address. -->
+    <meta property="og:image" content="/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A report in SENTINEL with the score 39 and the weakest fields" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the pages have loaded. -->
+      <div class="band"><div class="wrap bar"><span class="brand">SENTINEL</span></div></div>
+      <noscript><p class="wrap section">SENTINEL needs JavaScript. Switch it on in your browser, and open this page again.</p></noscript>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

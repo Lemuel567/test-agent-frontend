@@ -1,21 +1,18 @@
 // What was looked at, what was not, and what no automatic check can see.
 import { plural } from '../lib/format.js';
-import { Table } from './Table.jsx';
+import { Cell, Row, RowName, Table } from './Table.jsx';
 
 const DID = { checked: ['✓', 'Checked'], partial: ['Partly', 'Partly checked'], failed: ['No', 'Could not run'] };
 
 function Matrix({ rows, fields }) {
   return (
-    <Table label="What was looked at, per field" className="matrix">
-      <thead><tr><th scope="col">What was looked at</th>{fields.map((f) => <th scope="col" key={f.id}>{f.name}</th>)}</tr></thead>
-      <tbody>
-        {rows.map((c) => (
-          <tr key={c.id}>
-            <th scope="row">{c.surface}{c.why && <div className="soft small">{c.why}</div>}</th>
-            {fields.map((f) => <td key={f.id}>{c.fields.includes(f.id) && <><span aria-hidden="true">{DID[c.status][0]}</span><span className="only-read">{DID[c.status][1]}</span></>}</td>)}
-          </tr>
-        ))}
-      </tbody>
+    <Table label="What was looked at, per field" className="matrix" head={['What was looked at', ...fields.map((f) => f.name)]}>
+      {rows.map((c) => (
+        <Row key={c.id}>
+          <RowName>{c.surface}{c.why && <div className="soft small">{c.why}</div>}</RowName>
+          {fields.map((f) => <Cell key={f.id} name={f.name}>{c.fields.includes(f.id) && <><span aria-hidden="true">{DID[c.status][0]}</span><span className="only-read">{DID[c.status][1]}</span></>}</Cell>)}
+        </Row>
+      ))}
     </Table>
   );
 }

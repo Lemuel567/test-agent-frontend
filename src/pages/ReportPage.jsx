@@ -1,22 +1,16 @@
 // One check: how far it is, or the finished report.
 import { useCallback, useEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { api } from '../lib/api.js';
-import { plural, timeAgo } from '../lib/format.js';
+import { useFields } from '../lib/fields.js';
+import { timeAgo } from '../lib/format.js';
 import { usePoll } from '../lib/poll.js';
-import { levelOf } from '../lib/report.js';
-import { go, Link, useAddress, useTitle } from '../lib/router.jsx';
+import { go, Link, useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { forgetTicks } from '../lib/ticks.js';
-import { AddressesTab } from '../parts/AddressesTab.jsx';
 import { AskFirst } from '../parts/AskFirst.jsx';
-import { ChangesTab } from '../parts/ChangesTab.jsx';
-import { CheckedTab } from '../parts/CheckedTab.jsx';
-import { FindingsTab } from '../parts/FindingsTab.jsx';
 import { Opening } from '../parts/Frame.jsx';
-import { LevelIcon, Message } from '../parts/Marks.jsx';
-import { Printed } from '../parts/Printed.jsx';
-import { TryTab } from '../parts/TryTab.jsx';
+import { Message } from '../parts/Marks.jsx';
+import { Report } from '../parts/Report.jsx';
 
 const isOpen = (scan) => scan?.status === 'waiting' || scan?.status === 'running';
 
@@ -61,17 +55,33 @@ function Missing({ text }) {
 
 function Running({ scan, problem }) {
   const percent = scan.progress?.percent ?? 0;
+  const isWaiting = scan.status === 'waiting';
+  const fields = useFields();
   useTitle(`${percent}% Checking ${scan.name}`);
   return (
-    <Opening title={`Checking ${scan.name}`}>
-      <div className="stack narrow" style={{ gap: 10 }}>
-        <div className="progress" role="progressbar" aria-label="Progress of the check" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><i style={{ width: `${percent}%` }} /></div>
-        <p>{scan.progress?.step ?? 'Starting'}…</p>
-        <p className="small">You can close this page. The report will be in your list when it is done.</p>
+    <>
+      <div className="band">
+        <div className="wrap opening report-top">
+          <div className="stack tight">
+            <h1>Checking {scan.name}</h1>
+            <p>{scan.progress?.step ?? 'Starting'}…</p>
+          </div>
+          {!isWaiting && <div className="total"><span className="score" aria-hidden="true">{percent}<small className="percent">%</small></span></div>}
+          <div className="stack rest">
+            <div className="progress" role="progressbar" aria-label="Progress of the check" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><i style={{ width: `${percent}%` }} /></div>
+            <p>You can close this page. The report will be in your list when it is done.</p>
+            {problem && <Message>{problem}</Message>}
+            <div className="row"><RemoveButton scan={scan} label="Stop the check" title="Stop this check?" text="Nothing is kept from it." yes="Stop it" /></div>
+          </div>
+        </div>
       </div>
-      {problem && <Message>{problem}</Message>}
-      <div className="row"><RemoveButton scan={scan} label="Stop the check" title="Stop this check?" text="Nothing is kept from it." yes="Stop it" /></div>
-    </Opening>
+      {fields.length > 0 && (
+        <div className="wrap section stack">
+          <h2>What SENTINEL looks for</h2>
+          <ul className="questions">{fields.map((f) => <li key={f.id}><h3>{f.name}</h3><p className="soft">{f.question}</p></li>)}</ul>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -81,7 +91,7 @@ function Failed({ scan }) {
     <Opening title={`${scan.name} could not be checked`}>
       <p>{scan.error}</p>
       <div className="row">
-        <Link className="button" to="/">Try again</Link>
+        <Link className="button" to={`/?retry=${scan.id}`}>Try again</Link>
         <RemoveButton scan={scan} label="Remove from the list" title="Remove this check?" text="It has no report." yes="Remove it" />
       </div>
     </Opening>
@@ -118,21 +128,6 @@ function Finished({ scan, report, onScan, onChange }) {
   useTitle(`${report.app.name}: ${report.verdict.title}`);
   const { explain } = useSession();
   const [problem, setProblem] = useState(null);
-  const [isPrinting, setPrinting] = useState(false);
-  const wanted = new URLSearchParams(useAddress().split('?')[1]).get('tab');
-  const { app, verdict } = report;
-  const count = report.findings.length - report.hidden.length;
-
-  // The page changes into one long version just before it is printed, and back afterwards.
-  useEffect(() => {
-    const change = (e) => flushSync(() => setPrinting(e.type === 'beforeprint'));
-    window.addEventListener('beforeprint', change);
-    window.addEventListener('afterprint', change);
-    return () => {
-      window.removeEventListener('beforeprint', change);
-      window.removeEventListener('afterprint', change);
-    };
-  }, []);
 
   // Says whether it worked.
   const attempt = async (step) => {
@@ -147,41 +142,13 @@ function Finished({ scan, report, onScan, onChange }) {
   };
   const say = (key, answer) => attempt(async () => onChange(await api.say(scan.id, key, answer)));
   const allow = (mayLearn) => attempt(async () => onScan(await api.allowLearning(scan.id, mayLearn)));
-
-  const tabs = [
-    { id: 'findings', name: `Findings (${count})`, show: () => <FindingsTab report={report} scan={scan} onSay={say} onAllow={allow} /> },
-    report.comparison && { id: 'changes', name: 'Since last time', show: () => <ChangesTab report={report} /> },
-    report.tryouts?.length > 0 && { id: 'try', name: 'Try it yourself', show: () => <TryTab report={report} id={scan.id} /> },
-    report.endpoints.length > 0 && { id: 'addresses', name: 'Server addresses', show: () => <AddressesTab report={report} /> },
-    { id: 'checked', name: 'What was checked', show: () => <CheckedTab report={report} /> },
-  ].filter(Boolean);
-  const tab = tabs.find((t) => t.id === wanted) ?? tabs[0];
-  const facts = [app.files > 0 && plural(app.files, 'file'), app.lines > 0 && `${plural(app.lines, 'line')} of code`, app.site && plural(app.site.pages.length, 'live page'), app.frameworks.slice(0, 4).join(', '), `Checked ${timeAgo(report.finishedAt)}`].filter(Boolean);
-
-  return (
+  const actions = (
     <>
-      <div className="band">
-        <div className="wrap opening report-top">
-          <div className="stack">
-            <h1>{app.name}</h1>
-            <p className="verdict"><LevelIcon score={verdict.score} size={22} /> {verdict.title}</p>
-            <p>{verdict.text}</p>
-            <div className="facts">{facts.map((f) => <span key={f}>{f}</span>)}</div>
-            <div className="row actions">
-              <Link className="button slim" to={`/?again=${scan.id}`}>Check again</Link>
-              <button type="button" className="button plain slim" onClick={() => window.print()}>Print or save as PDF</button>
-              <a className="button plain slim" href={`/api/scans/${scan.id}/report.md`} download>Download as text</a>
-              <RemoveButton scan={scan} label="Delete" title={`Delete the report about ${app.name}?`} text="This cannot be undone." yes="Delete the report" />
-            </div>
-          </div>
-          {verdict.score !== null && <div className="score">{verdict.score}<small>of 100<span className="only-read">, {levelOf(verdict.score).name}</span></small></div>}
-        </div>
-        <nav className="wrap tabs" aria-label="Parts of the report">
-          {tabs.map((t) => <Link key={t.id} to={`/reports/${scan.id}${t === tabs[0] ? '' : `?tab=${t.id}`}`} aria-current={t === tab ? 'page' : undefined}>{t.name}</Link>)}
-        </nav>
-      </div>
-      {problem && <div className="wrap section"><Message>{problem}</Message></div>}
-      {isPrinting ? <Printed report={report} id={scan.id} /> : tab.show()}
+      <Link className="button" to={`/?again=${scan.id}`}>Check again</Link>
+      <button type="button" className="button plain" onClick={() => window.print()}>Print or save as PDF</button>
+      <a className="button plain" href={`/api/scans/${scan.id}/report.md`} download>Download as text</a>
+      <RemoveButton scan={scan} label="Delete" title={`Delete the report about ${report.app.name}?`} text="This cannot be undone." yes="Delete the report" />
     </>
   );
+  return <Report report={report} id={scan.id} address={`/reports/${scan.id}`} when={`Checked ${timeAgo(report.finishedAt)}`} actions={actions} problem={problem} scan={scan} onSay={say} onAllow={allow} />;
 }

@@ -1,15 +1,14 @@
 // What is different from the last report about the same app.
 import { plural } from '../lib/format.js';
-import { SeverityMark } from './Marks.jsx';
+import { SEVERITY } from '../lib/report.js';
+import { Arrow, SeverityMark } from './Marks.jsx';
 
-function List({ title, items, none, note = null }) {
-  return (
-    <section className="stack tight">
-      <h2>{title} ({items.length})</h2>
-      {!items.length && <p className="soft">{none}</p>}
-      {items.length > 0 && <ul className="changes">{items.map((f) => <li key={`${f.id} ${f.title}`}><SeverityMark severity={f.severity} /><span>{f.title}{note?.(f)}</span></li>)}</ul>}
-    </section>
-  );
+// isFolded: it can be long, and is not news
+function List({ title, items, none = null, note = null, isFolded = false }) {
+  const list = <ul className="changes">{items.map((f) => <li key={`${f.id} ${f.title}`}><SeverityMark severity={f.severity}><span className="only-read">{SEVERITY[f.severity]}</span></SeverityMark><span>{f.title}{note?.(f)}</span></li>)}</ul>;
+  const heading = <h2>{title} ({items.length})</h2>;
+  if (isFolded && items.length) return <details className="group"><summary>{heading}<Arrow /></summary>{list}</details>;
+  return <section className="stack tight">{heading}{items.length ? list : <p className="soft">{none}</p>}</section>;
 }
 
 function nowAndBefore(f) {
@@ -27,7 +26,7 @@ export function ChangesTab({ report }) {
       )}
       <List title="Fixed" items={fixed} none="Nothing from the last report is gone yet." />
       <List title="New" items={added} none="Nothing new was found." />
-      <List title="Still there" items={remaining} none="Nothing is left from the last report." note={nowAndBefore} />
+      <List title="Still there" items={remaining} none="Nothing is left from the last report." note={nowAndBefore} isFolded />
       {unknown.length > 0 && <List title="Could not be checked again" items={unknown} />}
     </div>
   );

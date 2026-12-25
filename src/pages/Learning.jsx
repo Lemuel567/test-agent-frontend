@@ -120,18 +120,26 @@ export function Learning() {
       <div className="wrap section stack" style={{ gap: 40 }} ref={content} tabIndex={-1}>
         {problem && <Message>{problem}</Message>}
         <p role="status" className={done ? 'message calm' : 'only-read'}>{done}</p>
+        {/* Before there is anything to show, the explanation comes first. */}
+        {learning && !learning.answers && <HowItLearns />}
         {learning && <Content learning={learning} onAsk={ask} isBusy={isBusy} />}
-        <div className="text">
-          <h2>How it learns</h2>
-          <ul>
-            <li>It only learns from apps whose owner ticked “SENTINEL may learn from my answers about this app”.</li>
-            <li>When people call one kind of flaw wrong in app after app, SENTINEL only asks for a check by hand there. When they keep confirming something that it was not sure about, it becomes surer.</li>
-            <li>Each lesson has to pass an exam. Every app takes a turn: SENTINEL learns from the other apps only, and is then asked about this one. The lesson passes when it makes fewer mistakes than before.</li>
-            <li>A lesson never hides a flaw. A critical or high-risk one is only played down when nobody ever said that it was right.</li>
-            <li>It uses the answers, the kind of flaw, how sure SENTINEL was, and the programming language. When a report is deleted, its answers are gone too, and a lesson without enough answers ends by itself.</li>
-          </ul>
-        </div>
+        {!(learning && !learning.answers) && <HowItLearns />}
       </div>
     </>
+  );
+}
+
+function HowItLearns() {
+  return (
+    <div className="text">
+      <h2>How it learns</h2>
+      <ul>
+        <li>It only learns from apps whose owner ticked “SENTINEL may learn from my answers about this app”.</li>
+        <li>When people call one kind of flaw wrong in app after app, SENTINEL only asks for a check by hand there. When they keep confirming something that it was not sure about, it becomes surer.</li>
+        <li>Each lesson has to pass an exam. Every app takes a turn: SENTINEL learns from the other apps only, and is then asked about this one. The lesson passes when it makes fewer mistakes than before.</li>
+        <li>A lesson never hides a flaw. A critical or high-risk one is only played down when nobody ever said that it was right.</li>
+        <li>It uses the answers, the kind of flaw, how sure SENTINEL was, and the programming language. When a report is deleted, its answers are gone too, and a lesson without enough answers ends by itself.</li>
+      </ul>
+    </div>
   );
 }

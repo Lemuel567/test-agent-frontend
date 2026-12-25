@@ -93,7 +93,7 @@ async function signUp(page) {
   const email = `person${++people}@example.com`;
   await page.goto(`${base}/sign-up`);
   await page.getByLabel('Email address').fill(email);
-  await page.getByLabel('Password', { exact: false }).first().fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByRole('heading', { name: 'Your reports' }).waitFor();
   return email;
@@ -106,12 +106,40 @@ async function start(page) {
 }
 const finished = (page) => page.locator('.verdict').waitFor({ timeout: 60_000 });
 const score = async (page) => Number.parseInt(await page.locator('.report-top .score').innerText(), 10);
+// On a phone, the links at the top are behind a button.
+async function goTo(page, name) {
+  const menu = page.getByRole('button', { name: 'Menu' });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation').getByRole('link', { name }).click();
+}
 
 async function looksRight(page, name) {
   await page.evaluate(axe);
   const { violations } = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
   assert.deepEqual(violations.map((v) => `${v.id}: ${v.nodes[0].target} ${v.nodes[0].failureSummary}`), [], name);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `${name} is wider than the screen`);
+  assert.deepEqual(await page.evaluate(unreadable), [], `${name}: text that cannot be read`);
+}
+
+// axe says nothing about the colors in a dialog, because it cannot tell what is behind it. This runs in the page.
+function unreadable() {
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const paint = (color, under) => {
+    for (const c of [`rgb(${under})`, color]) {
+      canvas.fillStyle = c;
+      canvas.fillRect(0, 0, 1, 1);
+    }
+    return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  };
+  const light = (rgb) => rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  return [...document.querySelectorAll('dialog[open] *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).flatMap((el) => {
+    const layers = [];
+    for (let e = el; e; e = e.matches('dialog') ? null : e.parentElement) layers.unshift(getComputedStyle(e).backgroundColor);
+    const back = layers.reduce((under, color) => paint(color, under), [255, 255, 255]);
+    const [bright, dark] = [light(paint(getComputedStyle(el).color, back)), light(back)].sort((a, b) => b - a);
+    const contrast = (bright + 0.05) / (dark + 0.05);
+    return contrast < 4.5 ? [`${el.innerText}: ${contrast.toFixed(1)}`] : [];
+  });
 }
 
 journey('from a folder to a report, and back to an empty list', async (page) => {
@@ -134,15 +162,29 @@ journey('from a folder to a report, and back to an empty list', async (page) => 
   await finding.getByText('Copied.').waitFor();
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^Please fix this flaw in corner-shop: User input is run as program code/);
 
-  // Filters.
+  // Small flaws are folded away until someone wants to see them.
+  const small = page.locator('.group', { has: page.getByRole('heading', { name: /^Low/ }) });
+  assert.equal(await small.locator('.finding').first().isVisible(), false);
+  await small.locator('summary').first().click();
+  await small.locator('.finding').first().waitFor();
+
+  // A filter opens a group that was folded, and what is open inside stays open.
+  await page.locator('.group', { has: page.getByRole('heading', { name: /^Critical/ }) }).locator('summary').first().click();
+  assert.equal(await finding.isVisible(), false);
+  await page.getByRole('button', { name: /^Critical/ }).click();
+  await page.getByText('1 finding shown').waitFor();
+  assert.ok(await finding.getByText('server.js, line 4').isVisible());
+  await page.getByRole('button', { name: 'Show all findings' }).click();
+
+  // Other filters.
   const all = await page.locator('.finding:not(.chain)').count();
   await page.getByRole('button', { name: /^Accessibility/ }).click();
   await page.getByRole('heading', { name: 'Accessibility' }).waitFor();
   assert.ok((await page.locator('.finding').count()) < all);
-  await page.getByRole('button', { name: 'Show all' }).click();
+  await page.getByRole('button', { name: 'Show all findings' }).click();
   await page.getByLabel('Search in the findings').fill('server.js program code');
   assert.equal(await page.locator('.finding').count(), 1);
-  await page.getByRole('button', { name: 'Show all' }).click();
+  await page.getByRole('button', { name: 'Show all findings' }).click();
 
   // What someone says about it changes the score, and can be taken back.
   const before = await score(page);
@@ -215,7 +257,7 @@ journey('chains lead to their flaws, and things to try can be ticked off', async
   await page.getByLabel('Use the largest letters').check();
   assert.equal(await page.evaluate(() => localStorage.length), 1);
   await page.getByRole('link', { name: 'Account' }).click();
-  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByLabel('Your password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: /^Delete my account/ }).click();
   await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.length), 0);
@@ -261,7 +303,7 @@ journey('answers teach SENTINEL, and a person decides what it uses', async (page
   assert.ok(await page.evaluate(() => document.activeElement !== document.body), 'the keyboard is still on the page');
 
   await handIn('five', false);
-  await flaw.getByText('Check by hand · 1 place').waitFor();
+  await flaw.locator('.tag', { hasText: 'Check by hand' }).waitFor();
   await flaw.getByText('this kind of finding was wrong in 4 of 4 apps').waitFor();
   await page.getByRole('link', { name: 'What it learned' }).click();
   await page.getByRole('button', { name: `Stop using it: ${title}` }).click();
@@ -312,7 +354,7 @@ journey('a live address is visited and shown with pictures', async (page) => {
 journey('problems are explained where they happen', async (page) => {
   await page.goto(`${base}/sign-up`);
   await page.getByLabel('Email address').fill('new@example.com');
-  await page.getByLabel('Password', { exact: false }).first().fill('password123');
+  await page.getByLabel('Password', { exact: true }).fill('password123');
   await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByRole('alert').getByText('too easy to guess').waitFor();
 
@@ -358,6 +400,111 @@ journey('the page says so when the server has to wake up first', async (page) =>
   wakeUp();
   await hint.waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: 'How it learns' }).waitFor();
+});
+
+journey('a check that failed can be tried again without typing everything once more', async (page) => {
+  await signUp(page);
+  await page.getByText('Live address', { exact: true }).click();
+  const address = 'http://127.0.0.1:1/shop';
+  await page.getByLabel('Address of the site').fill(address);
+  await start(page);
+  await page.getByRole('heading', { name: /could not be checked/ }).waitFor();
+  await page.getByRole('link', { name: 'Try again' }).click();
+  await page.getByRole('heading', { name: 'Check an app' }).waitFor();
+  assert.equal(await page.getByLabel('Address of the site').inputValue(), address);
+
+  // The comparison with an earlier report is not lost either.
+  await page.getByText('Folder or ZIP', { exact: true }).click();
+  await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));
+  await page.getByLabel(/^Is it online too/).fill('');
+  await start(page);
+  await finished(page);
+  await page.getByRole('link', { name: 'Check again' }).click();
+  await page.getByText('Live address', { exact: true }).click();
+  await page.getByLabel('Address of the site').fill(address);
+  await start(page);
+  await page.getByRole('heading', { name: /could not be checked/ }).waitFor();
+  await page.getByRole('link', { name: 'Try again' }).click();
+  await page.getByRole('heading', { name: 'Check corner-shop again' }).waitFor();
+  assert.equal(await page.getByLabel('Address of the site').inputValue(), address);
+});
+
+journey('the menu of a phone opens, closes and leads on', async (page) => {
+  await signUp(page);
+  const menu = page.getByRole('button', { name: 'Menu' });
+  const link = page.getByRole('navigation').getByRole('link', { name: 'Account' });
+  assert.equal(await link.isVisible(), false);
+  await menu.click();
+  await link.waitFor();
+  await looksRight(page, 'the open menu');
+  await page.keyboard.press('Escape');
+  await link.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => document.activeElement.innerText.trim()), 'Menu', 'the keyboard is back at the button');
+  await menu.click();
+  await link.click();
+  await page.getByRole('heading', { name: 'Your account', exact: true }).waitFor();
+  assert.equal(await link.isVisible(), false, 'the menu is closed on the next page');
+  await menu.click();
+  await page.goBack();
+  await page.getByRole('heading', { name: 'Check an app' }).waitFor();
+  assert.equal(await link.isVisible(), false, 'going back closes the menu');
+  await menu.click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
+}, LAYOUTS['a phone']);
+
+journey('someone without an account can look at a whole report', async (page) => {
+  await page.goto(base);
+  await page.getByRole('link', { name: 'See an example report' }).click();
+  await page.getByText('This is an example').waitFor();
+  await page.getByRole('heading', { name: 'OWASP NodeGoat' }).waitFor();
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  const flaw = page.locator('.finding:not(.chain)', { hasText: 'Passwords are stored or compared as plain text' });
+  await flaw.locator('summary').click();
+  await flaw.getByRole('heading', { name: 'How to fix it' }).waitFor();
+  // Nobody can answer in an example, and nothing is kept about it.
+  for (const name of ['Right', 'Delete', 'Check again', 'It missed a flaw']) assert.equal(await page.getByRole('button', { name, exact: true }).or(page.getByRole('link', { name, exact: true })).count(), 0, name);
+  for (const [name, heading] of [['Try it yourself', 'Things only you can try'], ['Server addresses', 'Addresses your server answers'], ['What was checked', 'What was checked']]) {
+    await page.getByRole('link', { name }).click();
+    await page.getByRole('heading', { name: heading }).first().waitFor();
+  }
+  await page.getByRole('link', { name: 'Check your own app' }).click();
+  await page.waitForURL(/\/sign-up$/);
+});
+
+journey('a password can be changed, and is only shown when someone asks for it', async (page, context) => {
+  const email = await signUp(page);
+  await page.getByRole('link', { name: 'Account' }).click();
+  const [now, next] = [page.getByLabel('Password you have now', { exact: true }), page.getByLabel('New password', { exact: true })];
+  const change = page.getByRole('button', { name: 'Change the password' });
+  await now.fill('wrong password');
+  await next.fill('four green lanterns');
+  assert.equal(await next.getAttribute('type'), 'password');
+  await page.getByRole('button', { name: 'Show: New password' }).click();
+  assert.equal(await next.getAttribute('type'), 'text');
+  await change.click();
+  await page.getByRole('alert').getByText('The password is not right.').waitFor();
+  await now.fill(PASSWORD);
+  await next.fill('password123');
+  await change.click();
+  await page.getByRole('alert').getByText('too easy to guess').waitFor();
+  await next.fill('four green lanterns');
+  await change.click();
+  await page.getByRole('status').getByText('Your password is changed.').waitFor();
+  assert.deepEqual([await now.inputValue(), await next.inputValue()], ['', '']);
+  await looksRight(page, 'after changing the password');
+  await page.reload();
+  await page.getByText(`You are signed in as ${email}.`).waitFor();
+
+  await context.clearCookies();
+  await page.goto(`${base}/sign-in`);
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('alert').getByText('The email address or password is not right.').waitFor();
+  await page.getByLabel('Password', { exact: true }).fill('four green lanterns');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('heading', { name: 'Your reports' }).waitFor();
 });
 
 journey('a running check can be stopped', async (page) => {
@@ -406,10 +553,10 @@ journey('an ended session leads to the sign-in page and back, and reports stay p
   await page.getByText('This report does not exist, or it belongs to another account.').waitFor();
 
   await page.getByRole('link', { name: 'Account' }).click();
-  await page.getByLabel('Your password').fill('wrong password');
+  await page.getByLabel('Your password', { exact: true }).fill('wrong password');
   await page.getByRole('button', { name: /^Delete my account/ }).click();
   await page.getByRole('alert').getByText('The password is not right.').waitFor();
-  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByLabel('Your password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: /^Delete my account/ }).click();
   await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
 });
@@ -457,7 +604,7 @@ journey('the whole report can be printed', async (page) => {
 
 for (const [layoutName, layout] of Object.entries(LAYOUTS)) {
   journey(`every page is accessible and fits on ${layoutName}`, async (page) => {
-    for (const address of ['/', '/sign-in', '/sign-up', '/about', '/privacy', '/not-a-page']) {
+    for (const address of ['/', '/sign-in', '/sign-up', '/about', '/privacy', '/example', '/not-a-page']) {
       await page.goto(base + address);
       await page.getByRole('heading', { level: 1 }).waitFor();
       await looksRight(page, address);
@@ -475,7 +622,13 @@ for (const [layoutName, layout] of Object.entries(LAYOUTS)) {
     await looksRight(page, 'things to try');
     await page.getByRole('link', { name: 'What was checked' }).click();
     await looksRight(page, 'what was checked');
-    await page.getByRole('link', { name: 'What it learned' }).click();
+    await page.getByRole('link', { name: 'Server addresses' }).click();
+    await looksRight(page, 'the addresses of the server');
+    await goTo(page, 'Account');
+    await page.getByRole('heading', { name: 'Change your password' }).waitFor();
+    await looksRight(page, 'the account');
+    await page.goBack();
+    await goTo(page, 'What it learned');
     await page.getByRole('heading', { name: 'How it learns' }).waitFor();
     await looksRight(page, 'what it learned');
     await page.goBack();

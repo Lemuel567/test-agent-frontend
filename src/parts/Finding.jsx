@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { copyText } from '../lib/copy.js';
 import { plural } from '../lib/format.js';
-import { ANSWERS, asTask, CERTAINTY, peopleSaid, whereIs } from '../lib/report.js';
+import { ANSWERS, asTask, CERTAINTY, peopleSaid, SEVERITY, whereIs, withoutIndent } from '../lib/report.js';
 import { Arrow, SeverityMark } from './Marks.jsx';
 import { LearnNote } from './Teach.jsx';
 
@@ -11,7 +11,7 @@ export function Code({ from = 1, lines, here = null }) {
   // A long line scrolls inside its box. The box can be focused, so that this also works with a keyboard.
   return (
     <pre className={here === null ? 'code example' : 'code'} tabIndex={0} role="group" aria-label="Code">
-      {lines.map((l, i) => <span key={from + i} data-line={from + i} className={from + i === here ? 'here' : undefined}>{l || ' '}</span>)}
+      {withoutIndent(lines).map((l, i) => <span key={from + i} data-line={from + i} className={from + i === here ? 'here' : undefined}>{l || ' '}</span>)}
     </pre>
   );
 }
@@ -26,10 +26,19 @@ function Place({ place }) {
   );
 }
 
-const standards = (f) => [f.cvss && `CVSS ${f.cvss.score.toFixed(1)}`, f.cwe, f.owasp && `OWASP ${f.owasp}`, f.wcag && `WCAG ${f.wcag}`].filter(Boolean).join(' · ');
-export const aboutFinding = (f, fieldName, answer) => [answer ? `You said: ${ANSWERS[answer].toLowerCase()}` : CERTAINTY[f.certainty][0], plural(f.total, 'place'), fieldName, f.id].filter(Boolean).join(' · ');
+const standards = (f) => [f.id, f.cvss && `CVSS ${f.cvss.score.toFixed(1)}`, f.cwe, f.owasp && `OWASP ${f.owasp}`, f.wcag && `WCAG ${f.wcag}`].filter(Boolean).join(' · ');
 
-export function FindingBody({ finding: f, answer = null, showsAll, onShowAll = null, heading: Heading = 'h3' }) {
+export function AboutFinding({ finding: f, fieldName, answer = null }) {
+  const certainty = CERTAINTY[f.certainty][0];
+  return (
+    <>
+      {answer ? `You said: ${ANSWERS[answer].toLowerCase()}` : f.certainty === 'potential' ? <span className="tag">{certainty}</span> : certainty}
+      {[plural(f.total, 'place'), fieldName].filter(Boolean).map((part) => ` · ${part}`).join('')}
+    </>
+  );
+}
+
+export function FindingBody({ finding: f, answer = null, showsAll = false, onShowAll = null, heading: Heading = 'h4' }) {
   const [certainty, meaning] = CERTAINTY[f.certainty];
   const places = showsAll ? f.places : f.places.slice(0, FIRST);
   const isCut = f.places.length > places.length;
@@ -49,13 +58,16 @@ export function FindingBody({ finding: f, answer = null, showsAll, onShowAll = n
         {isCut && onShowAll && <button type="button" className="as-link" onClick={onShowAll}>Show all {f.total > f.places.length ? `${f.places.length} of ${f.total}` : f.total} places</button>}
         {!isCut && f.total > f.places.length && <p className="soft small">And {plural(f.total - f.places.length, 'more place')} like these.</p>}
       </div>
-      {(standards(f) || f.links.length > 0) && (
-        <div className="soft small">
-          {standards(f)}
-          {f.links.length > 0 && <div className="row links">{f.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer">{l.title}</a>)}</div>}
-        </div>
-      )}
     </>
+  );
+}
+
+export function Standards({ finding: f }) {
+  return (
+    <div className="soft small">
+      {standards(f)}
+      {f.links.length > 0 && <div className="row links">{f.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer">{l.title}</a>)}</div>}
+    </div>
   );
 }
 
@@ -72,6 +84,7 @@ function Question({ answer, onSay, mayLearn, onAllow }) {
   );
 }
 
+// onSay is missing where nobody can answer, such as in the example.
 export function Finding({ finding: f, fieldName, appName, answer, isHidden, onSay, mayLearn, onAllow }) {
   const [isOpen, setOpen] = useState(false);
   const [showsAll, setShowsAll] = useState(false);
@@ -80,22 +93,23 @@ export function Finding({ finding: f, fieldName, appName, answer, isHidden, onSa
   return (
     <details className="finding" id={f.id} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
-        <SeverityMark severity={f.severity} />
+        <SeverityMark severity={f.severity}><span className="only-read">{SEVERITY[f.severity]}</span></SeverityMark>
         <span>
           <span className="title">{f.title}</span>
-          <span className="meta">{aboutFinding(f, fieldName, answer)}</span>
+          <span className="meta"><AboutFinding finding={f} fieldName={fieldName} answer={answer} /></span>
         </span>
         <Arrow />
       </summary>
       {isOpen && (
         <div className="inside">
           <FindingBody finding={f} answer={answer} showsAll={showsAll} onShowAll={() => setShowsAll(true)} />
-          {!isHidden && <Question answer={answer} onSay={(a) => onSay(f.key, a)} mayLearn={mayLearn} onAllow={onAllow} />}
           <div className="row">
             <button type="button" className="button slim" onClick={copy}>Copy as a task</button>
             {isHidden && <button type="button" className="button plain slim" onClick={() => onSay(f.key, null)}>Count it again</button>}
             <span role="status" className="small soft">{copied || 'The task is for your developer or AI coding helper.'}</span>
           </div>
+          {!isHidden && onSay && <Question answer={answer} onSay={(a) => onSay(f.key, a)} mayLearn={mayLearn} onAllow={onAllow} />}
+          <Standards finding={f} />
         </div>
       )}
     </details>

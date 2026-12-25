@@ -5,7 +5,10 @@ import { go, Link, useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { Opening } from '../parts/Frame.jsx';
 import { KeptUntil } from '../parts/KeptUntil.jsx';
-import { Message } from '../parts/Marks.jsx';
+import { LevelIcon, Message } from '../parts/Marks.jsx';
+import { PasswordField } from '../parts/PasswordField.jsx';
+
+const PROMISES = ['Your code is read, never run, and deleted after the check.', 'Other users cannot see your reports.', 'You can delete your account and everything in it at any time.'];
 
 export function Sign({ isNew, reason = null }) {
   const title = isNew ? 'Create an account' : 'Sign in';
@@ -13,7 +16,6 @@ export function Sign({ isNew, reason = null }) {
   const { user, settings, setUser } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isShown, setShown] = useState(false);
   const [problem, setProblem] = useState(null);
   const [isBusy, setBusy] = useState(false);
 
@@ -49,28 +51,26 @@ export function Sign({ isNew, reason = null }) {
     );
   }
   return (
-    <>
-      <Opening title={title}>
-        <p>{reason ?? (isNew ? 'Your reports are kept in your account. Other users cannot see them.' : 'Your reports are waiting for you.')}</p>
-      </Opening>
-      <div className="wrap section">
-        <form className="panel stack narrow" onSubmit={submit}>
+    <div className="band">
+      <div className="wrap opening split sign">
+        <div className="stack">
+          <h1>{title}</h1>
+          <p>{reason ?? (isNew ? 'Then you can hand in your first app right away.' : 'Your reports are waiting for you.')}</p>
+          {isNew && <ul className="promises">{PROMISES.map((p) => <li key={p}><LevelIcon score={100} />{p}</li>)}</ul>}
+        </div>
+        <form className="panel stack" onSubmit={submit}>
           {isNew && <KeptUntil />}
           {problem && <Message>{problem}</Message>}
           <label className="field">Email address
             <input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-          <label className="field">Password
-            {isNew && <span className="hint">At least 10 characters. A few words in a row work well. Keep it safe, because a lost password cannot be replaced.</span>}
-            <input type={isShown ? 'text' : 'password'} name="password" autoComplete={isNew ? 'new-password' : 'current-password'} required minLength={isNew ? 10 : undefined} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </label>
-          <label className="tick"><input type="checkbox" checked={isShown} onChange={(e) => setShown(e.target.checked)} />Show the password</label>
+          <PasswordField label="Password" value={password} onChange={setPassword} isNew={isNew} hint={isNew ? 'At least 10 characters. A few words in a row work well. Keep it safe, because a lost password cannot be replaced.' : null} />
           <button type="submit" className="button" disabled={isBusy}>{title}</button>
           {isNew
             ? <p className="small soft">Already have an account? <Link to="/sign-in">Sign in</Link>. See <Link to="/privacy">what happens with your data</Link>.</p>
             : settings.signUpOpen && <p className="small soft">New here? <Link to="/sign-up">Create an account</Link>. A lost password cannot be replaced. If that happened, make a new account with another email address.</p>}
         </form>
       </div>
-    </>
+    </div>
   );
 }

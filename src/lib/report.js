@@ -40,6 +40,16 @@ export function filterFindings(findings, hiddenKeys, { field, severity, text = '
 
 export const whereIs = (p) => (p.file ? `${p.file}${p.line ? `, line ${p.line}` : ''}` : p.url ?? 'The whole project');
 
+// Lines from the middle of a file often start far to the right. What they all have in front is left out, so that they fit on a phone.
+export function withoutIndent(lines) {
+  const fronts = lines.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)[0]);
+  if (!fronts.length) return lines;
+  const [first] = fronts;
+  let shared = 0;
+  while (shared < first.length && fronts.every((f) => f[shared] === first[shared])) shared++;
+  return lines.map((l) => l.slice(shared));
+}
+
 // A finding written as a task, to paste into a chat with a developer or an AI coding helper.
 export function asTask(finding, appName, answer = null) {
   const places = finding.places.slice(0, 15).map((p) => `- ${whereIs(p)}${p.note ? `: ${p.note}` : ''}`);

@@ -2,7 +2,12 @@
 import { levelOf } from '../lib/report.js';
 import { LevelIcon } from './Marks.jsx';
 
-export function FieldList({ fields, selected = null, onSelect = null }) {
+const MOST_SHORT = 4;
+
+// isShort: on a small screen, only show the weakest fields
+export function FieldList({ fields, selected = null, onSelect = null, isShort = false }) {
+  const weakest = fields.filter((f) => f.score !== null).sort((a, b) => a.score - b.score).slice(0, MOST_SHORT);
+  const isExtra = (f) => isShort && f.id !== selected && !weakest.includes(f);
   return (
     <ul className="fields">
       {fields.map((f) => {
@@ -14,7 +19,7 @@ export function FieldList({ fields, selected = null, onSelect = null }) {
             <span className={`meter level-${level.id}`}><i style={{ width: `${f.score ?? 0}%` }} /></span>
           </>
         );
-        return <li key={f.id}>{onSelect ? <button type="button" className="line" aria-pressed={selected === f.id} onClick={() => onSelect(selected === f.id ? null : f.id)}>{inside}</button> : <div className="line">{inside}</div>}</li>;
+        return <li key={f.id} className={isExtra(f) ? 'extra' : undefined}>{onSelect ? <button type="button" className="line" aria-pressed={selected === f.id} onClick={() => onSelect(selected === f.id ? null : f.id)}>{inside}</button> : <div className="line">{inside}</div>}</li>;
       })}
     </ul>
   );

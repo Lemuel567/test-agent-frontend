@@ -50,7 +50,9 @@ The browser tests go through the whole app like a person would, with the real ba
 | `src/pages` | One file for each page |
 | `src/parts` | The pieces that pages share, such as a finding, a table or a dialog |
 | `src/lib` | Talking to the backend, packing a folder, and reading a report |
-| `src/styles.css` | The whole look, for light and dark |
+| `src/styles.css` | The whole look, for light and dark, for phones and for paper |
+| `public` | The icons, and the picture that other sites show next to a link |
+| `scripts` | Makes the example report |
 | `test` | The tests |
 
-The scores on the start page are a real result. `src/lib/example.js` explains how to renew them.
+The example on the start page and the page `/example` show a real report about [OWASP NodeGoat](https://github.com/OWASP/NodeGoat), a practice app with flaws built in on purpose. `scripts/example.js` explains how to renew it.
