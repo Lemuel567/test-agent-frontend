@@ -1,10 +1,11 @@
 // All findings, with filters for the field, the severity and words.
 import { useRef, useState } from 'react';
 import { plural } from '../lib/format.js';
-import { filterFindings, SEVERITIES } from '../lib/report.js';
+import { filterFindings, isOut, SEVERITIES } from '../lib/report.js';
 import { FieldList } from './FieldList.jsx';
 import { Finding } from './Finding.jsx';
 import { SeverityMark } from './Marks.jsx';
+import { LearnNote, Teach } from './Teach.jsx';
 import { Together } from './Together.jsx';
 
 // Opens a finding further down in the list and goes there.
@@ -18,7 +19,7 @@ function openFinding({ id }) {
 
 const NONE = { field: null, severity: null, text: '' };
 
-export function FindingsTab({ report, onHide }) {
+export function FindingsTab({ report, scan, onSay, onAllow }) {
   const [filter, setFilter] = useState(NONE);
   const [isHiddenList, setHiddenList] = useState(false);
   const [undo, setUndo] = useState(null);
@@ -31,11 +32,12 @@ export function FindingsTab({ report, onHide }) {
   const shown = filter.severity ? all.filter((f) => f.severity === filter.severity) : all;
   const isFiltered = filter.field || filter.severity || filter.text;
 
-  const hide = async (key, isHidden) => {
-    if (!(await onHide(key, isHidden))) return;
-    setUndo(isHidden ? { key, title: report.findings.find((f) => f.key === key).title } : null);
-    // The finding is gone from the list, so the keyboard needs a new place to be.
-    heading.current?.focus();
+  const say = async (key, answer) => {
+    const before = report.answers[key] ?? null;
+    if (!(await onSay(key, answer))) return;
+    setUndo(isOut(answer) ? { key, answer, before, title: report.findings.find((f) => f.key === key).title } : null);
+    // When the finding is gone from the list, the keyboard needs a new place to be.
+    if (isOut(answer) !== isOut(before)) heading.current?.focus();
   };
 
   return (
@@ -48,7 +50,7 @@ export function FindingsTab({ report, onHide }) {
       <div className="stack" style={{ gap: 36 }}>
         {!isFiltered && !showsHidden && <Together report={report} onOpen={openFinding} />}
         <section className="stack" aria-labelledby="findings-heading">
-          <h2 id="findings-heading" ref={heading} tabIndex={-1}>{showsHidden ? 'Marked as not a problem' : field ? field.name : 'What was found'}</h2>
+          <h2 id="findings-heading" ref={heading} tabIndex={-1}>{showsHidden ? 'Findings that do not count' : field ? field.name : 'What was found'}</h2>
           {field && (
             <div className="stack tight">
               <p>{field.question}</p>
@@ -64,14 +66,16 @@ export function FindingsTab({ report, onHide }) {
             <input type="search" aria-label="Search in the findings" placeholder="Search, such as a file name" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} />
           </div>
           <div role="status" className="small soft row">
-            <span>{undo ? `Marked as not a problem: ${undo.title}` : isFiltered ? `${plural(shown.length, 'finding')} shown` : ''}</span>
-            {undo && <button type="button" className="as-link" onClick={() => hide(undo.key, false)}>Undo</button>}
+            <span>{undo ? `${undo.answer === 'wrong' ? 'Marked as wrong' : 'Marked as fine in your app'}: ${undo.title}` : isFiltered ? `${plural(shown.length, 'finding')} shown` : ''}</span>
+            {undo && <button type="button" className="as-link" onClick={() => say(undo.key, undo.before)}>Undo</button>}
+            {undo?.answer === 'wrong' && <LearnNote mayLearn={scan.mayLearn} onAllow={onAllow} />}
             {!undo && isFiltered && <button type="button" className="as-link" onClick={() => setFilter(NONE)}>Show all</button>}
           </div>
-          {shown.length > 0 && <div className="findings">{shown.map((f) => <Finding key={f.key} finding={f} fieldName={field ? null : names[f.field]} appName={report.app.name} isHidden={showsHidden} onHide={hide} />)}</div>}
+          {shown.length > 0 && <div className="findings">{shown.map((f) => <Finding key={f.key} finding={f} fieldName={field ? null : names[f.field]} appName={report.app.name} answer={report.answers[f.key]} isHidden={showsHidden} onSay={say} mayLearn={scan.mayLearn} onAllow={onAllow} />)}</div>}
           {!shown.length && <p>{isFiltered ? emptyText(field) : 'Nothing was found in what could be checked. That does not prove there are no flaws.'}</p>}
-          {report.hidden.length > 0 && <button type="button" className="as-link start-self" onClick={() => { setHiddenList(!showsHidden); setFilter(NONE); setUndo(null); }}>{showsHidden ? 'Back to the findings' : `Show ${plural(report.hidden.length, 'finding')} marked as not a problem`}</button>}
+          {report.hidden.length > 0 && <button type="button" className="as-link start-self" onClick={() => { setHiddenList(!showsHidden); setFilter(NONE); setUndo(null); }}>{showsHidden ? 'Back to the findings' : `Show ${plural(report.hidden.length, 'finding')} that ${report.hidden.length === 1 ? 'does' : 'do'} not count`}</button>}
         </section>
+        <Teach scan={scan} onAllow={onAllow} />
       </div>
     </div>
   );

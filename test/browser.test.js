@@ -144,14 +144,24 @@ journey('from a folder to a report, and back to an empty list', async (page) => 
   assert.equal(await page.locator('.finding').count(), 1);
   await page.getByRole('button', { name: 'Show all' }).click();
 
-  // Marking it as not a problem changes the score, and can be taken back.
+  // What someone says about it changes the score, and can be taken back.
   const before = await score(page);
   await finding.locator('summary').click();
-  await finding.getByRole('button', { name: 'Not a problem' }).click();
-  await page.getByText('Marked as not a problem: User input').waitFor();
+  await finding.getByRole('button', { name: 'Right', exact: true }).click();
+  await finding.getByText('You said: right').waitFor();
+  await finding.getByRole('button', { name: 'Wrong', exact: true }).click();
+  await page.getByText('Marked as wrong: User input').waitFor();
   assert.ok((await score(page)) > before);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'findings-heading');
   await page.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForFunction((n) => Number.parseInt(document.querySelector('.report-top .score').innerText, 10) === n, before);
+  await finding.getByText('You said: right').waitFor();
+  await finding.locator('summary').click();
+  await finding.getByRole('button', { name: 'Fine in my app' }).click();
+  await page.getByRole('button', { name: 'Show 1 finding that does not count' }).click();
+  await finding.locator('summary').click();
+  await finding.getByText('You said: fine in my app').waitFor();
+  await finding.getByRole('button', { name: 'Count it again' }).click();
   await page.waitForFunction((n) => Number.parseInt(document.querySelector('.report-top .score').innerText, 10) === n, before);
 
   // The other parts of the report.
@@ -184,9 +194,9 @@ journey('chains lead to their flaws, and things to try can be ticked off', async
   await flaw.getByText('Dockerfile, line').first().waitFor();
   assert.ok((await page.evaluate(() => document.activeElement.innerText)).includes(title), 'the keyboard is at the flaw');
 
-  // A chain ends when one of its flaws is no problem.
-  await flaw.getByRole('button', { name: 'Not a problem' }).click();
-  await page.getByText(`Marked as not a problem: ${title}`).waitFor();
+  // A chain ends when one of its flaws is fine.
+  await flaw.getByRole('button', { name: 'Fine in my app' }).click();
+  await page.getByText(`Marked as fine in your app: ${title}`).waitFor();
   assert.equal(await chain.count(), 0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await chain.waitFor();
@@ -209,6 +219,55 @@ journey('chains lead to their flaws, and things to try can be ticked off', async
   await page.getByRole('button', { name: /^Delete my account/ }).click();
   await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.length), 0);
+});
+
+journey('answers teach SENTINEL, and a person decides what it uses', async (page) => {
+  await signUp(page);
+  const title = 'The page does not say what language it is in';
+  // No other journey hands in a page like this one, because a lesson holds for everybody.
+  const files = { 'index.html': strToU8('<!doctype html><html><head><title>Notes</title><meta name="viewport" content="width=device-width"></head><body><h1>Notes</h1></body></html>') };
+  const flaw = page.locator('.finding', { hasText: title });
+  const handIn = async (name, mayLearn) => {
+    await page.goto(base);
+    await page.setInputFiles('[data-pick=zip]', { name: `${name}.zip`, mimeType: 'application/zip', buffer: Buffer.from(zipSync(files)) });
+    await page.getByLabel('SENTINEL may learn').setChecked(mayLearn);
+    await start(page);
+    await finished(page);
+    await flaw.locator('summary').click();
+  };
+  for (const name of ['one', 'two', 'three', 'four']) {
+    await handIn(name, name !== 'one');
+    await flaw.getByRole('button', { name: 'Wrong', exact: true }).click();
+    // Without the box, the answer only counts here. It can still be allowed.
+    if (name === 'one') await page.getByRole('button', { name: 'Let SENTINEL learn from this app' }).click();
+    await page.getByText('SENTINEL can learn from this.').waitFor();
+    assert.ok(await page.getByLabel('SENTINEL may learn').isChecked());
+  }
+  await page.getByRole('button', { name: 'It missed a flaw' }).click();
+  await page.getByLabel('What did it miss?').fill('The notes can be read by everybody.');
+  await looksRight(page, 'the form for a missed flaw');
+  await page.getByRole('button', { name: 'Send the note' }).click();
+  await page.getByText('Your note is on the list for new rules.').waitFor();
+
+  await page.goto(base);
+  await page.getByRole('link', { name: 'Decide if it is used' }).click();
+  await page.getByText('In the exam: 4 mistakes without this lesson, 0 with it.').waitFor();
+  await page.getByRole('button', { name: 'Copy as a task' }).click();
+  await page.getByText('Copied').waitFor();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /It missed this flaw: The notes can be read by everybody\./);
+  await looksRight(page, 'the lessons');
+  await page.getByRole('button', { name: `Use it: ${title}` }).click();
+  await page.getByText('SENTINEL uses this from the next check on.').waitFor();
+  assert.ok(await page.evaluate(() => document.activeElement !== document.body), 'the keyboard is still on the page');
+
+  await handIn('five', false);
+  await flaw.getByText('Check by hand · 1 place').waitFor();
+  await flaw.getByText('this kind of finding was wrong in 4 of 4 apps').waitFor();
+  await page.getByRole('link', { name: 'What it learned' }).click();
+  await page.getByRole('button', { name: `Stop using it: ${title}` }).click();
+  await page.getByText('SENTINEL no longer uses this.').waitFor();
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByText('The list is empty.').waitFor();
 });
 
 journey('checking again after a fix shows what changed', async (page) => {
@@ -377,6 +436,10 @@ for (const [layoutName, layout] of Object.entries(LAYOUTS)) {
     await looksRight(page, 'things to try');
     await page.getByRole('link', { name: 'What was checked' }).click();
     await looksRight(page, 'what was checked');
+    await page.getByRole('link', { name: 'What it learned' }).click();
+    await page.getByRole('heading', { name: 'How it learns' }).waitFor();
+    await looksRight(page, 'what it learned');
+    await page.goBack();
     await page.getByRole('button', { name: 'Delete' }).click();
     await looksRight(page, 'the question before deleting');
   }, layout);

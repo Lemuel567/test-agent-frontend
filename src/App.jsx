@@ -7,6 +7,7 @@ import { Footer, Header } from './parts/Frame.jsx';
 import { About } from './pages/About.jsx';
 import { Account } from './pages/Account.jsx';
 import { Home } from './pages/Home.jsx';
+import { Learning } from './pages/Learning.jsx';
 import { NotFound } from './pages/NotFound.jsx';
 import { Privacy } from './pages/Privacy.jsx';
 import { ReportPage } from './pages/ReportPage.jsx';
@@ -21,6 +22,7 @@ function pageFor(path, user) {
     case '/sign-in': return <Sign key="in" isNew={false} />;
     case '/sign-up': return <Sign key="up" isNew />;
     case '/account': return user ? <Account /> : signIn;
+    case '/learning': return user ? <Learning /> : signIn;
     case '/about': return <About />;
     case '/privacy': return <Privacy />;
     default: return <NotFound />;

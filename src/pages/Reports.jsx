@@ -32,6 +32,7 @@ export function Reports() {
   const againId = new URLSearchParams(useAddress().split('?')[1]).get('again');
   const { explain } = useSession();
   const [scans, setScans] = useState(null);
+  const [lessons, setLessons] = useState(0); // New ones that wait for a decision
   const [problem, setProblem] = useState(null);
   const again = againId ? scans?.find((s) => s.id === againId && s.status === 'done') : null;
   useTitle(again ? `Check ${again.name} again` : 'Your reports');
@@ -50,6 +51,12 @@ export function Reports() {
     return () => stop.abort();
   }, [load]);
   usePoll(scans?.some(isOpen) ?? false, 2, load);
+  useEffect(() => {
+    const stop = new AbortController();
+    // This is only a hint, so nothing is said when it cannot be loaded.
+    api.learning(stop.signal).then((l) => setLessons(l.lessons.filter((x) => !x.isUsed).length), () => {});
+    return () => stop.abort();
+  }, []);
 
   return (
     <>
@@ -62,6 +69,7 @@ export function Reports() {
         <section className="stack">
           <h2>Your reports</h2>
           {problem && <Message>{problem}</Message>}
+          {lessons > 0 && <p>SENTINEL learned something new from people's answers. <Link to="/learning">Decide if it is used</Link></p>}
           {scans?.length === 0 && <p className="soft">Your reports will appear here.</p>}
           {scans?.length > 0 && <ul className="reports">{scans.map((s) => <Row key={s.id} scan={s} />)}</ul>}
         </section>

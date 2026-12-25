@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { copyText } from '../lib/copy.js';
 import { plural } from '../lib/format.js';
-import { asTask, CERTAINTY, whereIs } from '../lib/report.js';
+import { ANSWERS, asTask, CERTAINTY, peopleSaid, whereIs } from '../lib/report.js';
 import { Arrow, SeverityMark } from './Marks.jsx';
+import { LearnNote } from './Teach.jsx';
 
 const FIRST = 4;
 
@@ -26,9 +27,9 @@ function Place({ place }) {
 }
 
 const standards = (f) => [f.cvss && `CVSS ${f.cvss.score.toFixed(1)}`, f.cwe, f.owasp && `OWASP ${f.owasp}`, f.wcag && `WCAG ${f.wcag}`].filter(Boolean).join(' · ');
-export const aboutFinding = (f, fieldName) => [CERTAINTY[f.certainty][0], plural(f.total, 'place'), fieldName, f.id].filter(Boolean).join(' · ');
+export const aboutFinding = (f, fieldName, answer) => [answer ? `You said: ${ANSWERS[answer].toLowerCase()}` : CERTAINTY[f.certainty][0], plural(f.total, 'place'), fieldName, f.id].filter(Boolean).join(' · ');
 
-export function FindingBody({ finding: f, showsAll, onShowAll = null, heading: Heading = 'h3' }) {
+export function FindingBody({ finding: f, answer = null, showsAll, onShowAll = null, heading: Heading = 'h3' }) {
   const [certainty, meaning] = CERTAINTY[f.certainty];
   const places = showsAll ? f.places : f.places.slice(0, FIRST);
   const isCut = f.places.length > places.length;
@@ -42,7 +43,8 @@ export function FindingBody({ finding: f, showsAll, onShowAll = null, heading: H
       </div>
       <div>
         <Heading>Where it is</Heading>
-        <p className="soft small">{certainty}: {meaning}</p>
+        <p className="soft small">{answer === 'right' ? `You confirmed this. SENTINEL said “${certainty}”.` : `${certainty}: ${meaning}`}</p>
+        {f.learned && <p className="soft small">SENTINEL learned this from people's answers. It used to say “{CERTAINTY[f.learned.from][0]}” here, but this kind of finding was {peopleSaid(f.learned)}.</p>}
         <ul className="places">{places.map((p, i) => <Place key={i} place={p} />)}</ul>
         {isCut && onShowAll && <button type="button" className="as-link" onClick={onShowAll}>Show all {f.total > f.places.length ? `${f.places.length} of ${f.total}` : f.total} places</button>}
         {!isCut && f.total > f.places.length && <p className="soft small">And {plural(f.total - f.places.length, 'more place')} like these.</p>}
@@ -57,27 +59,41 @@ export function FindingBody({ finding: f, showsAll, onShowAll = null, heading: H
   );
 }
 
-export function Finding({ finding: f, fieldName, appName, isHidden, onHide }) {
+// What the person thinks of it. Pressing an answer again takes it back.
+function Question({ answer, onSay, mayLearn, onAllow }) {
+  return (
+    <fieldset className="answers">
+      <legend>Is this right?</legend>
+      <div className="row">
+        {Object.entries(ANSWERS).map(([id, name]) => <button key={id} type="button" className="button plain slim" aria-pressed={answer === id} onClick={() => onSay(answer === id ? null : id)}>{name}</button>)}
+      </div>
+      <p role="status" className="soft small">{answer === 'right' ? <>Thank you. It counts fully in the score. <LearnNote mayLearn={mayLearn} onAllow={onAllow} /></> : '“Wrong” means that the flaw is not there. “Fine in my app” means that it is there, but does no harm. Neither then counts in the score.'}</p>
+    </fieldset>
+  );
+}
+
+export function Finding({ finding: f, fieldName, appName, answer, isHidden, onSay, mayLearn, onAllow }) {
   const [isOpen, setOpen] = useState(false);
   const [showsAll, setShowsAll] = useState(false);
   const [copied, setCopied] = useState('');
-  const copy = async () => setCopied((await copyText(asTask(f, appName))) ? 'Copied. Now paste it where you need it.' : 'Your browser did not allow copying.');
+  const copy = async () => setCopied((await copyText(asTask(f, appName, answer))) ? 'Copied. Now paste it where you need it.' : 'Your browser did not allow copying.');
   return (
     <details className="finding" id={f.id} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <SeverityMark severity={f.severity} />
         <span>
           <span className="title">{f.title}</span>
-          <span className="meta">{aboutFinding(f, fieldName)}</span>
+          <span className="meta">{aboutFinding(f, fieldName, answer)}</span>
         </span>
         <Arrow />
       </summary>
       {isOpen && (
         <div className="inside">
-          <FindingBody finding={f} showsAll={showsAll} onShowAll={() => setShowsAll(true)} />
+          <FindingBody finding={f} answer={answer} showsAll={showsAll} onShowAll={() => setShowsAll(true)} />
+          {!isHidden && <Question answer={answer} onSay={(a) => onSay(f.key, a)} mayLearn={mayLearn} onAllow={onAllow} />}
           <div className="row">
             <button type="button" className="button slim" onClick={copy}>Copy as a task</button>
-            <button type="button" className="button plain slim" onClick={() => onHide(f.key, !isHidden)}>{isHidden ? 'Count it again' : 'Not a problem'}</button>
+            {isHidden && <button type="button" className="button plain slim" onClick={() => onSay(f.key, null)}>Count it again</button>}
             <span role="status" className="small soft">{copied || 'The task is for your developer or AI coding helper.'}</span>
           </div>
         </div>

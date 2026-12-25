@@ -19,8 +19,8 @@ export function Printed({ report, id }) {
         {findings.map((f) => (
           <article key={f.key} className="printed">
             <h3>{f.title}</h3>
-            <div className="row soft small"><SeverityMark severity={f.severity} />{aboutFinding(f, names[f.field])}</div>
-            <FindingBody finding={f} showsAll={false} heading="h4" />
+            <div className="row soft small"><SeverityMark severity={f.severity} />{aboutFinding(f, names[f.field], report.answers[f.key])}</div>
+            <FindingBody finding={f} answer={report.answers[f.key]} showsAll={false} heading="h4" />
           </article>
         ))}
       </div>

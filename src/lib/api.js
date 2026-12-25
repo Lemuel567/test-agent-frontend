@@ -33,11 +33,17 @@ export const api = {
   scan: (id, signal) => ask('GET', `/scans/${encodeURIComponent(id)}`, { signal }).then((a) => a.scan),
   report: (id, signal) => ask('GET', `/scans/${encodeURIComponent(id)}/report`, { signal }).then((a) => a.report),
   start: (details) => ask('POST', '/scans', { body: { ...details, mayTest: true } }).then((a) => a.scan),
-  setHidden: (id, key, hidden) => ask('PUT', `/scans/${encodeURIComponent(id)}/hidden`, { body: { key, hidden } }),
+  // answer: right, wrong, fine, or null to take it back
+  say: (id, key, answer) => ask('PUT', `/scans/${encodeURIComponent(id)}/answers`, { body: { key, answer } }),
+  allowLearning: (id, mayLearn) => ask('PUT', `/scans/${encodeURIComponent(id)}/learning`, { body: { mayLearn } }).then((a) => a.scan),
+  addMissed: (id, note) => ask('POST', `/scans/${encodeURIComponent(id)}/missed`, { body: note }),
+  removeMissed: (id) => ask('DELETE', `/learning/missed/${encodeURIComponent(id)}`).then((a) => a.learning),
+  learning: (signal) => ask('GET', '/learning', { signal }).then((a) => a.learning),
+  useLessons: (ids, isUsed) => ask('PUT', '/learning/lessons', { body: { ids, isUsed } }).then((a) => a.learning),
   remove: (id) => ask('DELETE', `/scans/${encodeURIComponent(id)}`),
   // An older kind of request is used here because it can say how far the upload is.
-  upload(zip, { name, site, previousId }, onProgress) {
-    const query = new URLSearchParams({ name, mayTest: '1', ...(site && { site }), ...(previousId && { previousId }) });
+  upload(zip, { name, site, previousId, mayLearn }, onProgress) {
+    const query = new URLSearchParams({ name, mayTest: '1', ...(mayLearn && { mayLearn: '1' }), ...(site && { site }), ...(previousId && { previousId }) });
     return new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
       request.open('POST', `/api/scans/upload?${query}`);

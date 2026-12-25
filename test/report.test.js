@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { size, timeAgo } from '../src/lib/format.js';
-import { asTask, filterFindings, levelOf, whereIs } from '../src/lib/report.js';
+import { asRule, asTask, filterFindings, isOut, levelOf, peopleSaid, whereIs } from '../src/lib/report.js';
 
 const finding = (key, more = {}) => ({
   id: `SENTINEL-${key}`, key, field: 'security', severity: 'high', certainty: 'confirmed', title: `Flaw ${key}`, why: 'It is risky.', fix: 'Change it.', example: null, cwe: null, total: 1,
@@ -19,7 +19,8 @@ test('findings can be filtered by field, severity and words', () => {
   assert.equal(keys({ text: 'nothing like this' }), '');
 });
 
-test('findings marked as not a problem are kept apart', () => {
+test('findings that do not count are kept apart', () => {
+  assert.deepEqual(['right', 'wrong', 'fine', undefined].map(isOut), [false, true, true, false]);
   assert.equal(keys({}, ['b']), 'ac');
   assert.equal(keys({ hidden: true }, ['b']), 'b');
 });
@@ -35,7 +36,19 @@ test('a finding can be handed over as a task', () => {
   assert.match(task, /- src\/14\.js, line 15\n- and 26 more\n/);
   assert.match(task, /Example:\nuse\(this\);/);
   assert.match(task, /may be wrong/);
+  assert.doesNotMatch(asTask(finding('a', { certainty: 'likely' }), 'My shop', 'right'), /may be wrong/);
   assert.equal(whereIs({}), 'The whole project');
+});
+
+test('what people said is a short sentence', () => {
+  assert.equal(peopleSaid({ from: 'likely', right: 1, all: 6 }), 'wrong in 5 of 6 apps');
+  assert.equal(peopleSaid({ from: 'potential', right: 5, all: 5 }), 'right in 5 of 5 apps');
+});
+
+test('a missed flaw can be handed over as a task', () => {
+  const task = asRule({ text: 'The first account has an easy password.', place: 'schema.sql, line 12' });
+  assert.match(task, /^Please teach SENTINEL a new rule\. It missed this flaw: The first account has an easy password\.\n\nWhere it was: schema\.sql, line 12\n/);
+  assert.doesNotMatch(asRule({ text: 'Something', place: null }), /Where it was|null/);
 });
 
 test('times and sizes are easy to read', () => {

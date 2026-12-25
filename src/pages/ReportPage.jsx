@@ -43,7 +43,7 @@ export function ReportPage({ id }) {
   }, [load]);
   usePoll(isOpen(scan), 1.2, load);
 
-  if (scan?.status === 'done' && report) return <Finished scan={scan} report={report} onChange={(change) => setReport((r) => ({ ...r, ...change }))} />;
+  if (scan?.status === 'done' && report) return <Finished scan={scan} report={report} onScan={setScan} onChange={(change) => setReport((r) => ({ ...r, ...change }))} />;
   if (scan?.status === 'failed') return <Failed scan={scan} />;
   if (scan) return <Running scan={scan} problem={problem} />;
   return problem ? <Missing text={problem} /> : <Opening title="Opening the report…" />;
@@ -114,7 +114,7 @@ function RemoveButton({ scan, label, title, text, yes }) {
   );
 }
 
-function Finished({ scan, report, onChange }) {
+function Finished({ scan, report, onScan, onChange }) {
   useTitle(`${report.app.name}: ${report.verdict.title}`);
   const { explain } = useSession();
   const [problem, setProblem] = useState(null);
@@ -134,9 +134,10 @@ function Finished({ scan, report, onChange }) {
     };
   }, []);
 
-  const hide = async (key, isHidden) => {
+  // Says whether it worked.
+  const attempt = async (step) => {
     try {
-      onChange(await api.setHidden(scan.id, key, isHidden));
+      await step();
       setProblem(null);
       return true;
     } catch (err) {
@@ -144,9 +145,11 @@ function Finished({ scan, report, onChange }) {
       return false;
     }
   };
+  const say = (key, answer) => attempt(async () => onChange(await api.say(scan.id, key, answer)));
+  const allow = (mayLearn) => attempt(async () => onScan(await api.allowLearning(scan.id, mayLearn)));
 
   const tabs = [
-    { id: 'findings', name: `Findings (${count})`, show: () => <FindingsTab report={report} onHide={hide} /> },
+    { id: 'findings', name: `Findings (${count})`, show: () => <FindingsTab report={report} scan={scan} onSay={say} onAllow={allow} /> },
     report.comparison && { id: 'changes', name: 'Since last time', show: () => <ChangesTab report={report} /> },
     report.tryouts?.length > 0 && { id: 'try', name: 'Try it yourself', show: () => <TryTab report={report} id={scan.id} /> },
     report.endpoints.length > 0 && { id: 'addresses', name: 'Server addresses', show: () => <AddressesTab report={report} /> },

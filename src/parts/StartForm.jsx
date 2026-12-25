@@ -7,6 +7,7 @@ import { go } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { CodePicker } from './CodePicker.jsx';
 import { Message } from './Marks.jsx';
+import { LEARN_HINT } from './Teach.jsx';
 
 const WAYS = [['zip', 'Folder or ZIP'], ['github', 'GitHub link'], ['site', 'Live address']];
 
@@ -18,11 +19,12 @@ export function StartForm({ again = null }) {
   const [github, setGithub] = useState(again?.kind === 'github' ? again.target : '');
   const [site, setSite] = useState((again?.kind === 'site' ? again.target : again?.site) ?? '');
   const [mayTest, setMayTest] = useState(false);
+  const [mayLearn, setMayLearn] = useState(again?.mayLearn ?? false);
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(null); // { step, share }
 
   async function send() {
-    const extra = { site: site.trim() || undefined, previousId: again?.id };
+    const extra = { site: site.trim() || undefined, previousId: again?.id, mayLearn };
     if (way === 'github') return api.start({ ...extra, github: github.trim() });
     if (way === 'site') return api.start(extra);
     if (!code) throw new Error('Choose your project folder or a ZIP file first.');
@@ -66,6 +68,10 @@ export function StartForm({ again = null }) {
       )}
       {address}
       <label className="tick"><input type="checkbox" name="mayTest" required checked={mayTest} onChange={(e) => setMayTest(e.target.checked)} />This app is mine, or I have permission to check it.</label>
+      <label className="tick">
+        <input type="checkbox" name="mayLearn" checked={mayLearn} onChange={(e) => setMayLearn(e.target.checked)} />
+        <span>SENTINEL may learn from my answers about this app (optional).<span className="hint">{LEARN_HINT}</span></span>
+      </label>
       {problem && <Message>{problem}</Message>}
       {busy
         ? <div role="status" className="stack" style={{ gap: 8 }}><span>{busy.step}{busy.share !== null && `, ${Math.round(busy.share * 100)}%`}</span><div className="progress"><i style={{ width: `${(busy.share ?? 0) * 100}%` }} /></div></div>

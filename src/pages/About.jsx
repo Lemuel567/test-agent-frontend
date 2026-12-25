@@ -50,7 +50,9 @@ export function About() {
           <p>Some flaws only show up when a person uses the app, such as paying less than an order costs. So each report also lists tests that fit your app, with the steps to take and what should happen.</p>
           <h2>No tool finds everything</h2>
           <p>A good score means that nothing was found in what could be checked. It does not prove that an app is safe. For an app that handles money, health or other sensitive data, also have a person test it.</p>
-          <p>SENTINEL can also be wrong. When a finding is fine in your case, mark it as “Not a problem” and it stops counting, in this report and the next ones.</p>
+          <p>SENTINEL can also be wrong. Under each finding you can say “Right”, “Wrong” or “Fine in my app”. What is wrong or fine stops counting, in this report and the next ones about the same app.</p>
+          <h2>It learns from your answers</h2>
+          <p>If you allow it, SENTINEL learns from your answers how sure it should be. Each lesson first has to pass an exam, and never hides a flaw. You can also tell it about a flaw that it missed.</p>
         </div>
       </div>
     </>

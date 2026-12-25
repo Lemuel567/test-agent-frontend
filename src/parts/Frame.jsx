@@ -30,6 +30,7 @@ export function Header({ path }) {
         <nav aria-label="Main">
           {session?.user && <Link {...at('')}>Your reports</Link>}
           <Link {...at('/about')}>What it checks</Link>
+          {session?.user && <Link {...at('/learning')}>What it learned</Link>}
           {session?.user && <Link {...at('/account')}>Account</Link>}
           {session && !session.user && <Link {...at('/sign-in')}>Sign in</Link>}
         </nav>
