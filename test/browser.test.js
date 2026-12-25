@@ -414,6 +414,27 @@ journey('an ended session leads to the sign-in page and back, and reports stay p
   await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
 });
 
+journey('a trial server says until when it keeps everything', async (page) => {
+  await page.route('**/api/auth/me', async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    answer.settings.keptUntil = Date.UTC(2031, 0, 24, 12);
+    await route.fulfill({ response, json: answer });
+  });
+  await page.goto(`${base}/sign-up`);
+  await page.getByText('It keeps accounts and reports until 24 January 2031.').waitFor();
+  await looksRight(page, 'making an account on a trial server');
+  await signUp(page);
+  await page.getByText('Open the reports that you want to keep longer, and choose “Download as text”.').waitFor();
+  await looksRight(page, 'the reports on a trial server');
+  await page.getByRole('link', { name: 'Your data' }).click();
+  await page.getByText('It keeps all of this until 24 January 2031.').waitFor();
+  await page.unroute('**/api/auth/me');
+  await page.reload();
+  await page.getByText('One cookie keeps you signed in').waitFor();
+  assert.equal(await page.getByText('trial server').count(), 0);
+}, LAYOUTS['a phone']);
+
 journey('the whole report can be printed', async (page) => {
   await signUp(page);
   await page.setInputFiles('[data-pick=folder]', path.join(folder, 'corner-shop'));

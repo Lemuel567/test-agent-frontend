@@ -7,6 +7,7 @@ import { levelOf } from '../lib/report.js';
 import { Link, useAddress, useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { Opening } from '../parts/Frame.jsx';
+import { KeptUntil } from '../parts/KeptUntil.jsx';
 import { LevelIcon, Message } from '../parts/Marks.jsx';
 import { StartForm } from '../parts/StartForm.jsx';
 
@@ -68,6 +69,7 @@ export function Reports() {
         {(!againId || scans) && <StartForm key={again?.id ?? 'new'} again={again} />}
         <section className="stack">
           <h2>Your reports</h2>
+          <KeptUntil>Open the reports that you want to keep longer, and choose “Download as text”.</KeptUntil>
           {problem && <Message>{problem}</Message>}
           {lessons > 0 && <p>SENTINEL learned something new from people's answers. <Link to="/learning">Decide if it is used</Link></p>}
           {scans?.length === 0 && <p className="soft">Your reports will appear here.</p>}

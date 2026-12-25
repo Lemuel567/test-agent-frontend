@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { go, Link, useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { Opening } from '../parts/Frame.jsx';
+import { KeptUntil } from '../parts/KeptUntil.jsx';
 import { Message } from '../parts/Marks.jsx';
 
 export function Sign({ isNew, reason = null }) {
@@ -54,6 +55,7 @@ export function Sign({ isNew, reason = null }) {
       </Opening>
       <div className="wrap section">
         <form className="panel stack narrow" onSubmit={submit}>
+          {isNew && <KeptUntil />}
           {problem && <Message>{problem}</Message>}
           <label className="field">Email address
             <input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
