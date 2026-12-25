@@ -57,7 +57,7 @@ export function Total({ score, isSmall = false }) {
   const level = levelOf(score);
   return (
     <div className={`total level-${level.id}${isSmall ? ' small-total' : ''}`}>
-      <span className="score">{score}{isSmall ? <span className="only-read"> out of 100, {level.name}</span> : <small>of 100<span className="only-read">, {level.name}</span></small>}</span>
+      <span className="score">{score}{isSmall ? <span className="only-read"> out of 100, {level.name}</span> : <small>{' '}of 100<span className="only-read">, {level.name}</span></small>}</span>
       <span className="meter"><i style={{ width: `${score}%` }} /></span>
     </div>
   );
