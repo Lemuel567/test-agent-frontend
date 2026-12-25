@@ -59,14 +59,14 @@ export function Sign({ isNew, reason = null }) {
             <input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           <label className="field">Password
-            {isNew && <span className="hint">At least 10 characters. A few words in a row work well.</span>}
+            {isNew && <span className="hint">At least 10 characters. A few words in a row work well. Keep it safe, because a lost password cannot be replaced.</span>}
             <input type={isShown ? 'text' : 'password'} name="password" autoComplete={isNew ? 'new-password' : 'current-password'} required minLength={isNew ? 10 : undefined} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
           <label className="tick"><input type="checkbox" checked={isShown} onChange={(e) => setShown(e.target.checked)} />Show the password</label>
           <button type="submit" className="button" disabled={isBusy}>{title}</button>
           {isNew
             ? <p className="small soft">Already have an account? <Link to="/sign-in">Sign in</Link>. See <Link to="/privacy">what happens with your data</Link>.</p>
-            : settings.signUpOpen && <p className="small soft">New here? <Link to="/sign-up">Create an account</Link></p>}
+            : settings.signUpOpen && <p className="small soft">New here? <Link to="/sign-up">Create an account</Link>. A lost password cannot be replaced. If that happened, make a new account with another email address.</p>}
         </form>
       </div>
     </>
