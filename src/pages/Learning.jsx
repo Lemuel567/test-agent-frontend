@@ -8,9 +8,10 @@ import { useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { Opening } from '../parts/Frame.jsx';
 import { Message } from '../parts/Marks.jsx';
+import { Training } from '../parts/Training.jsx';
 
 function leadOf({ answers, apps, people }) {
-  if (!answers) return 'Nothing yet. Open a report, open a finding and say “Right” or “Wrong”. From many such answers, SENTINEL learns how sure it should be.';
+  if (!answers) return 'It was trained with known examples. From people it has learned nothing yet: open a report, open a finding and say “Right” or “Wrong”. From many such answers, SENTINEL learns how sure it should be.';
   return `So far there are ${plural(answers, 'answer')} about ${plural(apps, 'app')}${people > 1 ? ` from ${people} people` : ''}. From them, SENTINEL learns how sure it should be about a kind of flaw.`;
 }
 
@@ -120,10 +121,10 @@ export function Learning() {
       <div className="wrap section stack" style={{ gap: 40 }} ref={content} tabIndex={-1}>
         {problem && <Message>{problem}</Message>}
         <p role="status" className={done ? 'message calm' : 'only-read'}>{done}</p>
-        {/* Before there is anything to show, the explanation comes first. */}
-        {learning && !learning.answers && <HowItLearns />}
+        {/* Before people have taught it anything, the explanation comes first. */}
+        {learning && !learning.answers && <><Training /><HowItLearns /></>}
         {learning && <Content learning={learning} onAsk={ask} isBusy={isBusy} />}
-        {!(learning && !learning.answers) && <HowItLearns />}
+        {(learning ? learning.answers > 0 : problem) && <><HowItLearns /><Training /></>}
       </div>
     </>
   );
@@ -132,7 +133,7 @@ export function Learning() {
 function HowItLearns() {
   return (
     <div className="text">
-      <h2>How it learns</h2>
+      <h2>How it learns from people</h2>
       <ul>
         <li>It only learns from apps whose owner ticked “SENTINEL may learn from my answers about this app”.</li>
         <li>When people call one kind of flaw wrong in app after app, SENTINEL only asks for a check by hand there. When they keep confirming something that it was not sure about, it becomes surer.</li>

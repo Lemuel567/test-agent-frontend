@@ -400,6 +400,7 @@ journey('the page says so when the server has to wake up first', async (page) =>
   wakeUp();
   await hint.waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: 'How it learns' }).waitFor();
+  await page.getByRole('row', { name: /Real security holes/ }).waitFor();
 });
 
 journey('a check that failed can be tried again without typing everything once more', async (page) => {
