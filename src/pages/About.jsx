@@ -58,7 +58,7 @@ export function About() {
           <div className="stack">
             <h2>No tool finds everything</h2>
             <p>A good score means that nothing was found in what could be checked. It does not prove that an app is safe. In an exam with 97 real security holes in JavaScript projects, SENTINEL found 40%. For an app that handles money, health or other sensitive data, also have a person test it.</p>
-            <p>SENTINEL can also be wrong. Under each finding you can say “Right”, “Wrong” or “Fine in my app”. What is wrong or fine stops counting, in this report and the next ones about the same app.</p>
+            <p>SENTINEL can also be wrong, above all in large apps. In a trial with 32 real apps, only every third serious warning was right. Under each finding you can say “Right”, “Wrong” or “Fine in my app”. What is wrong or fine stops counting, in this report and the next ones about the same app.</p>
           </div>
           <div className="stack">
             <h2>It learns from your answers</h2>
