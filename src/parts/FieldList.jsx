@@ -1,4 +1,4 @@
-// The 11 fields with their scores: a name, a bar and a number per row.
+// The 12 fields with their scores: a name, a bar and a number per row.
 import { levelOf } from '../lib/report.js';
 import { LevelIcon } from './Marks.jsx';
 

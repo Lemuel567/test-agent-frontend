@@ -142,9 +142,11 @@ function Finished({ scan, report, onScan, onChange }) {
   };
   const say = (key, answer) => attempt(async () => onChange(await api.say(scan.id, key, answer)));
   const allow = (mayLearn) => attempt(async () => onScan(await api.allowLearning(scan.id, mayLearn)));
+  const isOutside = scan.kind === 'site';
   const actions = (
     <>
-      <Link className="button" to={`/?again=${scan.id}`}>Check again</Link>
+      {isOutside && <Link className="button" to={`/?code=${scan.id}`}>Hand in the code too</Link>}
+      <Link className={isOutside ? 'button plain' : 'button'} to={`/?again=${scan.id}`}>Check again</Link>
       <button type="button" className="button plain" onClick={() => window.print()}>Print or save as PDF</button>
       <a className="button plain" href={`/api/scans/${scan.id}/report.md`} download>Download as text</a>
       <RemoveButton scan={scan} label="Delete" title={`Delete the report about ${report.app.name}?`} text="This cannot be undone." yes="Delete the report" />

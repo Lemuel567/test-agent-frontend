@@ -13,7 +13,7 @@ const weakest = [...example.fields].sort((a, b) => (a.score ?? 101) - (b.score ?
 const WAYS = [
   ['zip', 'A folder or ZIP', <>Choose the project on your computer. Installed packages and private <code>.env</code> files stay behind.</>],
   ['github', 'A GitHub link', 'Paste the address of a public project. SENTINEL gets the code itself.'],
-  ['site', 'A live address', 'SENTINEL visits the pages like a visitor would. It follows links, but never sends a form.'],
+  ['site', 'A live address', 'SENTINEL visits the pages like a visitor would, and never sends a form. It cannot see the code behind them.'],
 ];
 
 export function Welcome() {
@@ -28,7 +28,7 @@ export function Welcome() {
         <div className="wrap opening hero split">
           <div className="stack" style={{ gap: 22 }}>
             <h1>Have your app inspected</h1>
-            <p>Hand in the code of your app, or its address. SENTINEL checks it in 11 fields, from security to accessibility, and shows what is wrong, where it is and how to fix it.</p>
+            <p>Hand in the code of your app, or its address. SENTINEL checks it in 12 fields, from security to accessibility, and shows what is wrong, where it is and how to fix it.</p>
             <div className="row">{start}<Link className="button plain" to="/example">See an example report</Link></div>
             <p className="small">Your code is read, never run, and deleted after the check.</p>
           </div>

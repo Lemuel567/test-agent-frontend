@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { plural } from '../lib/format.js';
+import { verdictLevel } from '../lib/report.js';
 import { Link, useAddress } from '../lib/router.jsx';
 import { AddressesTab } from './AddressesTab.jsx';
 import { ChangesTab } from './ChangesTab.jsx';
@@ -55,7 +56,7 @@ export function Report({ report, id, address, when, actions, problem = null, sca
         <div className="wrap opening report-top">
           <div className="stack tight">
             <h1 className={app.name.length > LONG_NAME ? 'long' : undefined}>{app.name}</h1>
-            <p className="verdict"><LevelIcon score={verdict.score} size={22} /> {verdict.title}</p>
+            <p className="verdict"><LevelIcon level={verdictLevel(verdict)} size={22} /> {verdict.title}</p>
           </div>
           {verdict.score !== null && <Total score={verdict.score} />}
           <div className="stack rest">

@@ -50,7 +50,7 @@ export function StartForm({ again, from }) {
 
   const address = (
     <label className="field">{way === 'site' ? 'Address of the site' : 'Is it online too? Add its address (optional)'}
-      <span className="hint">{way === 'site' ? 'Without the code, only what visitors can see is checked.' : 'The live pages are then checked as well.'}</span>
+      <span className="hint">{way === 'site' ? 'This way, only the outside is checked, like seeing a house from the street. Most flaws are in the code, so hand that in too if you have it.' : 'The live pages are then checked as well.'}</span>
       <input type="text" inputMode="url" autoCapitalize="none" autoComplete="off" spellCheck="false" name="site" placeholder="https://example.com" required={way === 'site'} value={site} onChange={(e) => setSite(e.target.value)} />
     </label>
   );

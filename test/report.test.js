@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { size, timeAgo } from '../src/lib/format.js';
-import { asRule, asTask, filterFindings, isOut, levelOf, peopleSaid, whereIs } from '../src/lib/report.js';
+import { asRule, asTask, filterFindings, isOut, levelOf, peopleSaid, verdictLevel, whereIs } from '../src/lib/report.js';
 
 const finding = (key, more = {}) => ({
   id: `SENTINEL-${key}`, key, field: 'security', severity: 'high', certainty: 'confirmed', title: `Flaw ${key}`, why: 'It is risky.', fix: 'Change it.', example: null, cwe: null, total: 1,
@@ -27,6 +27,11 @@ test('findings that do not count are kept apart', () => {
 
 test('scores have a level', () => {
   assert.deepEqual([100, 90, 89, 70, 69, 40, 39, 0, null].map((s) => levelOf(s).id), ['good', 'good', 'fair', 'fair', 'weak', 'weak', 'poor', 'poor', 'none']);
+});
+
+test('a verdict has a level, also without a score', () => {
+  const level = (verdict) => verdictLevel({ score: null, ...verdict });
+  assert.deepEqual([{ score: 95 }, { score: 12 }, { level: 'stop' }, { level: 'fix' }, { level: 'unfinished' }, { level: 'outside' }, { level: 'unknown' }].map(level), ['good', 'poor', 'poor', 'weak', 'weak', 'none', 'none']);
 });
 
 test('a finding can be handed over as a task', () => {

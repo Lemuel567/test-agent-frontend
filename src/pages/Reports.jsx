@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { timeAgo } from '../lib/format.js';
 import { usePoll } from '../lib/poll.js';
+import { verdictLevel } from '../lib/report.js';
 import { Link, useAddress, useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { Opening } from '../parts/Frame.jsx';
@@ -19,7 +20,7 @@ function Row({ scan }) {
       <div>
         <Link className="name" to={`/reports/${scan.id}`}>{scan.name}</Link>
         <div className="soft small state">
-          {status === 'done' && <span className="mark"><LevelIcon score={verdict.score} size={15} />{verdict.title}</span>}
+          {status === 'done' && <span className="mark"><LevelIcon level={verdictLevel(verdict)} size={15} />{verdict.title}</span>}
           {status === 'failed' && <span className="mark"><SeverityMark severity="high">Could not be checked</SeverityMark></span>}
           {isOpen(scan) && <span>{progress?.step ?? 'Starting'}…</span>}
           <span>{timeAgo(scan.createdAt)}</span>
@@ -66,29 +67,31 @@ function useNewLessons() {
 }
 
 // ?again=… starts the form with an earlier check, to compare with. ?retry=… starts it with one that failed.
+// ?code=… asks for the code of a live address that was checked alone.
 function earlierOnes(scans, wanted) {
   const find = (id, status) => (id && scans?.find((s) => s.id === id && s.status === status)) || null;
   const failed = find(wanted.get('retry'), 'failed');
-  return { failed, again: find(wanted.get('again') ?? failed?.previousId, 'done') };
+  const outside = find(wanted.get('code'), 'done');
+  return { failed, again: find(wanted.get('again') ?? failed?.previousId, 'done'), outside: outside && { ...outside, kind: 'zip', site: outside.target } };
 }
 
 export function Reports() {
   const wanted = new URLSearchParams(useAddress().split('?')[1]);
   const { scans, problem } = useScans();
   const lessons = useNewLessons();
-  const { again, failed } = earlierOnes(scans, wanted);
+  const { again, failed, outside } = earlierOnes(scans, wanted);
   // An earlier check changes how the form starts, so it waits until the list is known.
-  const isReady = Boolean(scans || problem || !(wanted.has('again') || wanted.has('retry')));
-  const title = again && `Check ${again.name} again`;
+  const isReady = Boolean(scans || problem || !['again', 'retry', 'code'].some((w) => wanted.has(w)));
+  const title = outside ? `Hand in the code of ${outside.name}` : again && `Check ${again.name} again`;
   useTitle(title ?? 'Your reports');
 
   return (
     <>
       <Opening title={title ?? 'Check an app'}>
-        <p>{again ? 'The new report shows what was fixed since the last one and what is new.' : 'Hand in the code, a GitHub link or a live address. A check usually takes less than a minute, and longer for a large app.'}</p>
+        <p>{outside ? 'With the code, SENTINEL also checks what visitors cannot see: logins, data, payments and mistakes.' : again ? 'The new report shows what was fixed since the last one and what is new.' : 'Hand in the code, a GitHub link or a live address. A check usually takes less than a minute, and longer for a large app.'}</p>
       </Opening>
       <div className="wrap section home">
-        {isReady && <StartForm key={failed?.id ?? again?.id ?? 'new'} again={again} from={failed ?? again} />}
+        {isReady && <StartForm key={outside?.id ?? failed?.id ?? again?.id ?? 'new'} again={again} from={outside ?? failed ?? again} />}
         <section className="stack">
           <h2>Your reports</h2>
           <KeptUntil>Open the reports that you want to keep longer, and choose “Download as text”.</KeptUntil>

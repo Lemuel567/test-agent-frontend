@@ -26,6 +26,10 @@ export function levelOf(score) {
   return { id: 'poor', name: 'Poor' };
 }
 
+// The level that goes with a verdict. A live address alone gets no score, and can still be in a bad state.
+const WITHOUT_SCORE = { stop: 'poor', fix: 'weak', unfinished: 'weak' };
+export const verdictLevel = ({ score, level }) => (score === null ? WITHOUT_SCORE[level] ?? 'none' : levelOf(score).id);
+
 // filter: { field, severity, text, hidden }
 export function filterFindings(findings, hiddenKeys, { field, severity, text = '', hidden = false }) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);

@@ -23,8 +23,8 @@ export function About() {
       </Opening>
       <div className="wrap section stack" style={{ gap: 52 }}>
         <div className="stack">
-          <h2>The 11 fields</h2>
-          <Table label="The 11 fields" head={['Field', 'The question', 'What needs a person']}>
+          <h2>The 12 fields</h2>
+          <Table label="The 12 fields" head={['Field', 'The question', 'What needs a person']}>
             {fields.map((f) => <Row key={f.id}><RowName>{f.name}</RowName><Cell>{f.question}</Cell><Cell name="What needs a person">{f.limits.map((l) => <div key={l}>{l}</div>)}</Cell></Row>)}
           </Table>
         </div>
@@ -48,7 +48,8 @@ export function About() {
           <div className="stack">
             <h2>How the scores work</h2>
             <p>Each field starts at 100 and loses points for every flaw. Serious flaws, flaws SENTINEL is sure about and flaws in many places cost more. Things marked “Check by hand” cost little.</p>
-            <p>The total counts security most. With a critical flaw it is never above 39, with a high-risk flaw never above 69, and with a medium one never above 89.</p>
+            <p>The total counts security most. With a critical flaw it is never above 39, with a high-risk flaw never above 69, and with a medium one never above 89. An app that is not finished never gets more than 59. Every further flaw of that kind lowers the total again.</p>
+            <p>A live address alone gets no total. From outside, most of an app cannot be seen.</p>
           </div>
           <div className="stack">
             <h2>Chains, and things to try yourself</h2>

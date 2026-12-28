@@ -42,12 +42,11 @@ const LEVEL_ICONS = {
 };
 const LEVEL_COLORS = { good: 'var(--good)', fair: 'var(--fair)', weak: 'var(--weak)', poor: 'var(--poor)', none: 'var(--line)' };
 
-export function LevelIcon({ score, size = 18 }) {
-  const { id } = levelOf(score);
+export function LevelIcon({ score, level = levelOf(score).id, size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" fill="none">
-      <circle cx="8" cy="8" r="8" fill={LEVEL_COLORS[id]} />
-      <g stroke={id === 'poor' || id === 'good' ? '#fff' : '#0b0b0b'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="translate(1.6 1.6) scale(.8)">{LEVEL_ICONS[id]}</g>
+      <circle cx="8" cy="8" r="8" fill={LEVEL_COLORS[level]} />
+      <g stroke={level === 'poor' || level === 'good' ? '#fff' : '#0b0b0b'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" transform="translate(1.6 1.6) scale(.8)">{LEVEL_ICONS[level]}</g>
     </svg>
   );
 }

@@ -340,12 +340,21 @@ journey('a live address is visited and shown with pictures', async (page) => {
     await page.getByLabel('Address of the site').fill(sites.flawed);
     await start(page);
     await finished(page);
+    // The outside alone gets no total score.
+    assert.equal(await page.locator('.report-top .score').count(), 0);
+    await page.getByText('Only the outside was checked', { exact: false }).first().waitFor();
     await page.getByRole('link', { name: 'What was checked' }).click();
     await page.getByRole('heading', { name: 'The live site' }).waitFor();
     for (const name of ['The first page on a computer', 'The first page on a phone']) {
       assert.ok(await page.getByAltText(name).evaluate((img) => img.decode().then(() => img.naturalWidth > 100)));
     }
     assert.ok(sites.seen.every((line) => /^(GET|HEAD) /.test(line) && !/logout|delete/.test(line)));
+
+    // The next step is the code, together with the same address.
+    await page.getByRole('link', { name: 'Hand in the code too' }).click();
+    await page.getByRole('heading', { name: /^Hand in the code of / }).waitFor();
+    assert.equal(await page.getByLabel(/^Is it online too/).inputValue(), sites.flawed);
+    assert.ok(await page.getByText('Folder or ZIP', { exact: true }).locator('input').isChecked());
   } finally {
     sites.stop();
   }
