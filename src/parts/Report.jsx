@@ -42,7 +42,7 @@ export function Report({ report, id, address, when, actions, problem = null, sca
     { id: 'checked', name: 'What was checked', show: () => <CheckedTab report={report} /> },
   ].filter(Boolean);
   const tab = tabs.find((t) => t.id === wanted) ?? tabs[0];
-  const facts = [app.files > 0 && plural(app.files, 'file'), app.lines > 0 && `${plural(app.lines, 'line')} of code`, app.site && plural(app.site.pages.length, 'live page'), app.frameworks.slice(0, 4).join(', '), when].filter(Boolean);
+  const facts = [app.files > 0 && plural(app.files, 'file'), app.lines > 0 && `${plural(app.lines, 'line')} of code`, app.site && plural(app.site.pages.length, 'live page'), app.site?.read?.scripts > 0 && `${plural(app.site.read.scripts, 'script')} of the site`, app.frameworks.slice(0, 4).join(', '), when].filter(Boolean);
 
   // On a phone the bar with the tabs is wider than the screen. The chosen one must not stay outside of it.
   useEffect(() => {

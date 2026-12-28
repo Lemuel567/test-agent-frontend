@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { size, timeAgo } from '../src/lib/format.js';
+import { duration, size, timeAgo } from '../src/lib/format.js';
 import { asRule, asTask, filterFindings, isOut, levelOf, peopleSaid, verdictLevel, whereIs } from '../src/lib/report.js';
 
 const finding = (key, more = {}) => ({
@@ -43,6 +43,8 @@ test('a finding can be handed over as a task', () => {
   assert.match(task, /may be wrong/);
   assert.doesNotMatch(asTask(finding('a', { certainty: 'likely' }), 'My shop', 'right'), /may be wrong/);
   assert.equal(whereIs({}), 'The whole project');
+  assert.equal(whereIs({ url: 'https://shop.example/', line: 1 }), 'https://shop.example/');
+  assert.equal(whereIs({ url: 'https://shop.example/js/cart.js', line: 40 }), 'https://shop.example/js/cart.js, line 40');
 });
 
 test('what people said is a short sentence', () => {
@@ -62,4 +64,6 @@ test('times and sizes are easy to read', () => {
   assert.deepEqual([5, 60, 3599, 7200, 86_400 * 3].map(ago), ['just now', '1 minute ago', '59 minutes ago', '2 hours ago', '3 days ago']);
   assert.equal(ago(86_400 * 30), '21 May 2026');
   assert.deepEqual([10, 2048, 5 * 1024 * 1024].map(size), ['1 KB', '2 KB', '5.0 MB']);
+  assert.deepEqual([400, 1000, 41_200, 60_000, 125_000].map((ms) => duration(new Date(now - ms).toISOString(), new Date(now).toISOString())), [null, '1 second', '41 seconds', '1 min', '2 min 5 s']);
+  assert.equal(duration(null, new Date(now).toISOString()), null);
 });

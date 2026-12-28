@@ -345,6 +345,8 @@ journey('a live address is visited and shown with pictures', async (page) => {
     await page.getByText('Only the outside was checked', { exact: false }).first().waitFor();
     await page.getByRole('link', { name: 'What was checked' }).click();
     await page.getByRole('heading', { name: 'The live site' }).waitFor();
+    const did = await page.locator('section', { has: page.getByRole('heading', { name: 'The live site' }) }).locator('.numbers').innerText();
+    assert.match(did, /\b[2-9] pages opened[\s\S]*1 script read[\s\S]*lines looked at[\s\S]*requests to the site[\s\S]*(?:second|min).* for the whole check/);
     for (const name of ['The first page on a computer', 'The first page on a phone']) {
       assert.ok(await page.getByAltText(name).evaluate((img) => img.decode().then(() => img.naturalWidth > 100)));
     }

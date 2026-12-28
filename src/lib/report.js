@@ -42,7 +42,8 @@ export function filterFindings(findings, hiddenKeys, { field, severity, text = '
   });
 }
 
-export const whereIs = (p) => (p.file ? `${p.file}${p.line ? `, line ${p.line}` : ''}` : p.url ?? 'The whole project');
+// Live pages often stand on one single line, so its number says nothing there.
+export const whereIs = (p) => (p.file ? `${p.file}${p.line ? `, line ${p.line}` : ''}` : p.url ? `${p.url}${p.line > 1 ? `, line ${p.line}` : ''}` : 'The whole project');
 
 // Lines from the middle of a file often start far to the right. What they all have in front is left out, so that they fit on a phone.
 export function withoutIndent(lines) {

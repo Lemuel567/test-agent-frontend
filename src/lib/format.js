@@ -12,4 +12,11 @@ export function timeAgo(time, now = Date.now()) {
   return day(time);
 }
 
+// '41 seconds' or '2 min 5 s', or null when one of the two times is missing
+export function duration(from, to) {
+  const seconds = Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000);
+  if (!from || !to || !(seconds > 0)) return null;
+  return seconds < 60 ? plural(seconds, 'second') : `${Math.floor(seconds / 60)} min${seconds % 60 ? ` ${seconds % 60} s` : ''}`;
+}
+
 export const size = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
