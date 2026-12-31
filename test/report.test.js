@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { duration, size, timeAgo } from '../src/lib/format.js';
@@ -66,4 +67,12 @@ test('times and sizes are easy to read', () => {
   assert.deepEqual([10, 2048, 5 * 1024 * 1024].map(size), ['1 KB', '2 KB', '5.0 MB']);
   assert.deepEqual([400, 1000, 41_200, 60_000, 125_000].map((ms) => duration(new Date(now - ms).toISOString(), new Date(now).toISOString())), [null, '1 second', '41 seconds', '1 min', '2 min 5 s']);
   assert.equal(duration(null, new Date(now).toISOString()), null);
+});
+
+test('the pages and the description of the app name the right number of fields', async () => {
+  const { fields } = JSON.parse(await readFile(new URL('../src/lib/example.json', import.meta.url), 'utf8'));
+  for (const file of ['public/manifest.webmanifest', 'src/pages/Welcome.jsx', 'src/pages/About.jsx']) {
+    const told = [...(await readFile(new URL(`../${file}`, import.meta.url), 'utf8')).matchAll(/\b(\d+) fields\b/g)].map((m) => Number(m[1]));
+    assert.ok(told.length > 0 && told.every((n) => n === fields.length), `${file} says ${told.join(' and ') || 'nothing'}, and a report has ${fields.length} fields`);
+  }
 });

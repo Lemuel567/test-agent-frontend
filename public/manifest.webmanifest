@@ -1,7 +1,7 @@
 {
   "name": "SENTINEL",
   "short_name": "SENTINEL",
-  "description": "Hand in your app and get a report of its flaws in 11 fields, with how to fix each one.",
+  "description": "Hand in your app and get a report of its flaws in 12 fields, with how to fix each one.",
   "id": "/",
   "start_url": "/",
   "display": "standalone",
