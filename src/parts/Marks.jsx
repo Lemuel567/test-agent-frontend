@@ -5,8 +5,8 @@ import { levelOf, SEVERITY } from '../lib/report.js';
 export function Logo() {
   return (
     <svg width="31" height="22" viewBox="5 7.4 24.2 17.2" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7 9.5h10M7 16h7M7 22.5h10" stroke="var(--sky)" strokeWidth="3" />
-      <path d="m18 16.5 3.2 3.2L27 12" stroke="#fff" strokeWidth="3.4" />
+      <path d="M7 9.5h10M7 16h7M7 22.5h10" stroke="var(--button)" strokeWidth="3" />
+      <path d="m18 16.5 3.2 3.2L27 12" stroke="currentColor" strokeWidth="3.4" />
     </svg>
   );
 }

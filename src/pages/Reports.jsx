@@ -26,7 +26,7 @@ function Row({ scan }) {
           <span>{timeAgo(scan.createdAt)}</span>
         </div>
       </div>
-      {status === 'done' && verdict.score !== null && <Total score={verdict.score} isSmall />}
+      {status === 'done' && (verdict.score !== null ? <Total score={verdict.score} isSmall /> : <span className="no-total" aria-hidden="true">–</span>)}
       {status === 'running' && <span className="soft">{progress?.percent ?? 0}%</span>}
       {isOpen(scan) && <div className="progress slim-progress"><i style={{ width: `${progress?.percent ?? 0}%` }} /></div>}
     </li>
@@ -88,7 +88,7 @@ export function Reports() {
   return (
     <>
       <Opening title={title ?? 'Check an app'} isCompact>
-        <p>{outside ? 'With the code, SENTINEL also checks what visitors cannot see: logins, data, payments and mistakes.' : again ? 'The new report shows what was fixed since the last one and what is new.' : 'Hand in the code, a GitHub link or a live address. A check usually takes less than a minute, and longer for a large app.'}</p>
+        <p>{outside ? 'With the code, SENTINEL also checks what visitors cannot see: logins, data, payments and mistakes.' : again ? 'The new report shows what was fixed since the last one and what is new.' : 'Hand in the code, a GitHub link or a live address.'}</p>
       </Opening>
       <div className="wrap section home">
         {isReady && <StartForm key={outside?.id ?? failed?.id ?? again?.id ?? 'new'} again={again} from={outside ?? failed ?? again} />}
@@ -97,7 +97,6 @@ export function Reports() {
             <h2 id="reports-heading">Your reports</h2>
             {scans?.length > 0 && <span className="pill">{scans.length}</span>}
           </div>
-          <KeptUntil />
           {problem && <Message>{problem}</Message>}
           {lessons > 0 && <p>SENTINEL learned something new from people's answers. <Link to="/learning">Decide if it is used</Link></p>}
           {scans?.length === 0 && (
@@ -107,6 +106,7 @@ export function Reports() {
             </div>
           )}
           {scans?.length > 0 && <ul className="reports">{scans.map((s) => <Row key={s.id} scan={s} />)}</ul>}
+          <KeptUntil isQuiet />
         </section>
       </div>
     </>

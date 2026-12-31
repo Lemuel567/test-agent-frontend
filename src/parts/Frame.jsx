@@ -3,26 +3,33 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { go, Link } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
+import { AskFirst } from './AskFirst.jsx';
 import { Logo, Message } from './Marks.jsx';
 
 export function Header({ path }) {
   const session = useSession();
   const [isOpen, setOpen] = useState(false); // The menu, which is folded on a phone
   const [isBusy, setBusy] = useState(false);
+  const [isAsking, setAsking] = useState(false); // "Do you want to sign out?"
   const [problem, setProblem] = useState(null);
   const menuButton = useRef(null);
   const close = () => setOpen(false);
   useEffect(close, [path]); // Also when someone goes back
   const at = (to) => ({ to: to || '/', onClick: close, 'aria-current': path === to ? 'page' : !to && path.startsWith('/reports/') ? 'true' : undefined });
-  const signOut = async () => {
+  const ask = () => {
     close();
+    setAsking(true);
+  };
+  const signOut = async () => {
     setBusy(true);
     setProblem(null);
     try {
       await api.signOut();
+      setAsking(false);
       session.setUser(null);
-      go('/');
+      go('/signed-out');
     } catch {
+      setAsking(false);
       // Never look signed out while the next person at this computer could still open the reports.
       setProblem('You are still signed in, because SENTINEL cannot be reached. Check your connection and try again.');
     }
@@ -34,7 +41,7 @@ export function Header({ path }) {
     menuButton.current.focus();
   };
   return (
-    <header className="band" onKeyDown={onKeyDown}>
+    <header className="top" onKeyDown={onKeyDown}>
       <div className="wrap bar">
         <Link className="brand" to="/" onClick={close}><Logo />SENTINEL</Link>
         {session?.user && (
@@ -47,11 +54,12 @@ export function Header({ path }) {
           <Link {...at('/about')}>What it checks</Link>
           {session?.user && <Link {...at('/learning')}>What it learned</Link>}
           {session?.user && <Link {...at('/account')}>Account</Link>}
-          {session?.user && <button type="button" onClick={signOut} disabled={isBusy}>Sign out</button>}
+          {session?.user && <button type="button" onClick={ask} disabled={isBusy}>Sign out</button>}
           {session && !session.user && <Link {...at('/sign-in')}>Sign in</Link>}
         </nav>
       </div>
       {problem && <div className="wrap"><Message>{problem}</Message></div>}
+      {isAsking && <AskFirst title="Sign out?" text="You need your email address and password to sign in again." yes="Sign out" no="Stay signed in" isDanger={false} isBusy={isBusy} onYes={signOut} onNo={() => setAsking(false)} />}
     </header>
   );
 }

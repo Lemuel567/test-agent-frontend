@@ -21,6 +21,7 @@ function pageFor(path, user) {
   switch (path) {
     case '': return <Home />;
     case '/sign-in': return <Sign key="in" isNew={false} />;
+    case '/signed-out': return user ? <Home /> : <Sign key="out" isNew={false} reason="You are signed out. See you next time." />;
     case '/sign-up': return <Sign key="up" isNew />;
     case '/account': return user ? <Account /> : signIn;
     case '/learning': return user ? <Learning /> : signIn;

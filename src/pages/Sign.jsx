@@ -27,7 +27,7 @@ export function Sign({ isNew, reason = null }) {
       const answer = await (isNew ? api.signUp : api.signIn)(email, password);
       setUser(answer.user);
       // Someone who opened a report first stays there. Everyone else goes to the start page.
-      if (/^\/sign-/.test(window.location.pathname)) go('/', { replace: true });
+      if (/^\/sign/.test(window.location.pathname)) go('/', { replace: true });
     } catch (err) {
       setProblem(err.message);
       setBusy(false);

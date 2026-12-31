@@ -119,9 +119,9 @@ export function FindingsTab({ report, scan = null, onSay = null, onAllow = null 
     <div className="wrap section sheet">
       <section className="stack scores" aria-labelledby="fields-heading">
         <h2 id="fields-heading">Scores</h2>
-        <FieldList fields={report.fields} selected={filter.field} onSelect={chooseField} isShort={!showsFields} />
+        <FieldList fields={report.fields} selected={filter.field} onSelect={chooseField} isShort={!showsFields} isOutside={Boolean(report.app.site) && !report.app.files} />
         <p className="soft small">Choose a field to see only its findings.</p>
-        <button type="button" className="as-link start-self only-small" onClick={() => setShowsFields(!showsFields)}>{showsFields ? 'Show only the weakest fields' : `Show all ${report.fields.length} fields`}</button>
+        <button type="button" className="as-link start-self only-small" onClick={() => setShowsFields(!showsFields)}>{showsFields ? 'Show only the weakest fields' : 'Show all fields'}</button>
       </section>
       <div className="stack" style={{ gap: 40 }}>
         {!isFiltered && !showsHidden && <Together report={report} onOpen={openFinding} />}

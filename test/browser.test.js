@@ -531,7 +531,16 @@ journey('the menu of a phone opens, closes and leads on', async (page) => {
   assert.equal(await link.isVisible(), false, 'going back closes the menu');
   await menu.click();
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
+  const asked = page.getByRole('dialog', { name: 'Sign out?' });
+  await looksRight(page, 'the question before signing out');
+  await asked.getByRole('button', { name: 'Stay signed in' }).click();
+  assert.equal(await asked.count(), 0, 'staying signed in closes the question');
+  await page.getByRole('heading', { name: 'Check an app' }).waitFor();
+  await menu.click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await asked.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByText('You are signed out. See you next time.').waitFor();
+  await looksRight(page, 'the page after signing out');
 }, LAYOUTS['a phone']);
 
 journey('someone without an account can look at a whole report', async (page) => {
@@ -624,10 +633,12 @@ journey('an ended session leads to the sign-in page and back, and reports stay p
   // Signing out without a connection does not pretend to have worked.
   await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 500, json: { error: 'Down' } }));
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('alert').getByText('You are still signed in').waitFor();
   await page.unroute('**/api/auth/logout');
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.getByRole('heading', { name: 'Have your app inspected' }).waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+  await page.getByText('You are signed out. See you next time.').waitFor();
   assert.equal(await page.getByText('You are still signed in').count(), 0);
   await signUp(page);
   await page.goto(address);
