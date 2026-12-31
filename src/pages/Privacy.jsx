@@ -17,7 +17,7 @@ export function Privacy() {
             <li>If you choose a folder, your browser packs it. Private settings files such as <code>.env</code>, installed packages and the content of pictures never leave your computer.</li>
             <li>The code is read on the server that runs SENTINEL. It is never run, and it is not sent to anyone else{ai?.place === 'internet' && ', unless you allow an AI model to read it'}.</li>
             <li>The uploaded ZIP is deleted as soon as the check ends, also when the check fails.</li>
-            <li>The report keeps a few lines of code around each flaw. Passwords and keys in those lines are hidden first.</li>
+            <li>The report keeps a few lines of code around each flaw. Passwords and keys that SENTINEL recognises in those lines are hidden first.</li>
           </ul>
           {ai && (
             <>
@@ -25,7 +25,7 @@ export function Privacy() {
               <ul>
                 <li>This only happens when the box for it is ticked{ai.place === 'internet' && ', and it starts empty for each check'}. {ai.mayUse ? 'You' : 'On this server, only some people'} can use {aiName(ai)}.</li>
                 <li>{whereCodeGoes(ai)} It gets the files that say most about how your app works.</li>
-                <li>Passwords, keys, email addresses, phone numbers and saved rows of tables are hidden or left out first. Names or other private things that stand somewhere else in your code are not recognised, so take them out yourself.</li>
+                <li>SENTINEL first hides the passwords, keys, email addresses and phone numbers that it recognises, and leaves out saved rows of tables. It can miss an unusual one, and it does not recognise names or other private things in your code, so take those out yourself.</li>
                 {ai.isGoogle && <li>{WHO_MAY} Those are the rules of Google.</li>}
               </ul>
             </>
