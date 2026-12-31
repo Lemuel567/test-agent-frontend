@@ -1,4 +1,5 @@
 // What the pages need to know about severities, certainty, scores and answers.
+import { isFoundByAi } from './ai.js';
 import { plural } from './format.js';
 
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info'];
@@ -62,7 +63,7 @@ export function asTask(finding, appName, answer = null) {
   return [
     `Please fix this flaw in ${appName}: ${finding.title}`, '', `Why it matters: ${finding.why}`, '', 'Where:', ...places, '',
     `How to fix it: ${finding.fix}`, ...(finding.example ? ['', 'Example:', finding.example] : []), '',
-    `${finding.certainty === 'confirmed' || answer === 'right' ? 'Check each place first.' : 'This was found by an automatic check and may be wrong, so check each place first.'} Change only what is needed, and say what you changed.`,
+    `${finding.certainty === 'confirmed' || answer === 'right' ? 'Check each place first.' : `This was found by an ${isFoundByAi(finding) ? 'AI model' : 'automatic check'} and may be wrong, so check each place first.`} Change only what is needed, and say what you changed.`,
   ].join('\n');
 }
 

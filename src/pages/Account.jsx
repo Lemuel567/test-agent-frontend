@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { go, Link, useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
 import { forgetTicks } from '../lib/ticks.js';
+import { AiState } from '../parts/AiState.jsx';
 import { Opening } from '../parts/Frame.jsx';
 import { Message } from '../parts/Marks.jsx';
 import { PasswordField } from '../parts/PasswordField.jsx';
@@ -84,6 +85,7 @@ export function Account() {
       <div className="wrap section halves">
         <ChangePassword />
         <DeleteAccount />
+        {user.isOwner && <AiState />}
       </div>
     </>
   );

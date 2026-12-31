@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { aiName, whereCodeGoes } from '../src/lib/ai.js';
 import { duration, size, timeAgo } from '../src/lib/format.js';
 import { asRule, asTask, filterFindings, isOut, levelOf, peopleSaid, verdictLevel, whereIs } from '../src/lib/report.js';
 
@@ -46,6 +47,21 @@ test('a finding can be handed over as a task', () => {
   assert.equal(whereIs({}), 'The whole project');
   assert.equal(whereIs({ url: 'https://shop.example/', line: 1 }), 'https://shop.example/');
   assert.equal(whereIs({ url: 'https://shop.example/js/cart.js', line: 40 }), 'https://shop.example/js/cart.js, line 40');
+});
+
+test('a finding of an AI model says so, also as a task', () => {
+  const task = (check) => asTask(finding('a', { check, certainty: 'likely' }), 'My shop');
+  assert.match(task('ai-reader'), /This was found by an AI model and may be wrong, so check each place first\./);
+  assert.match(task('js'), /This was found by an automatic check and may be wrong/);
+});
+
+test('people hear where their code goes', () => {
+  const ai = { name: 'the AI model on this computer', place: 'computer', isGoogle: false };
+  assert.deepEqual([aiName(ai), whereCodeGoes(ai)], ['the AI model on this computer', 'Your code stays on this computer.']);
+  const google = { name: 'Google', place: 'internet', isGoogle: true };
+  assert.equal(aiName(google), 'an AI model from Google');
+  assert.match(whereCodeGoes(google), /sent to Google.*may use it.*people there may read it/);
+  assert.match(whereCodeGoes({ name: 'ai.example.com', place: 'internet', isGoogle: false }), /sent to ai\.example\.com/);
 });
 
 test('what people said is a short sentence', () => {

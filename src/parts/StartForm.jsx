@@ -1,5 +1,6 @@
 // The form that hands in an app.
 import { useState } from 'react';
+import { aiName, WHO_MAY, whereCodeGoes } from '../lib/ai.js';
 import { api } from '../lib/api.js';
 import { size } from '../lib/format.js';
 import { packFiles } from '../lib/pack.js';
@@ -8,6 +9,20 @@ import { useSession } from '../lib/session.js';
 import { CodePicker } from './CodePicker.jsx';
 import { Message, WayIcon } from './Marks.jsx';
 import { LEARN_HINT } from './Teach.jsx';
+
+// hadIt: whether an AI model read this app the last time
+function AiTick({ isTicked, hadIt, onChange }) {
+  const { user, settings: { ai } } = useSession();
+  return (
+    <label className="tick">
+      <input type="checkbox" name="withAi" checked={isTicked} onChange={(e) => onChange(e.target.checked)} />
+      <span>Let {aiName(ai)} read this app too (optional).
+        <span className="hint">It can find flaws that SENTINEL's rules miss, but it can also be wrong. {whereCodeGoes(ai)}{ai.place === 'internet' ? ' SENTINEL hides passwords, keys and email addresses first. Do not tick this for code that has to stay secret. The check then takes some minutes longer.' : ' This can take a long time.'}{ai.isGoogle && !user.isOwner && ` ${WHO_MAY}`}</span>
+        {hadIt && !isTicked && <span className="hint">The last time, an AI model read this app too. Without it, what it found then cannot be compared.</span>}
+      </span>
+    </label>
+  );
+}
 
 const WAYS = [['zip', 'Folder or ZIP'], ['github', 'GitHub link'], ['site', 'Live address']];
 
@@ -21,11 +36,13 @@ export function StartForm({ again, from }) {
   const [site, setSite] = useState((from?.kind === 'site' ? from.target : from?.site) ?? '');
   const [mayTest, setMayTest] = useState(false);
   const [mayLearn, setMayLearn] = useState(from?.mayLearn ?? false);
+  // When the code leaves this server, the box has to be ticked anew each time.
+  const [withAi, setWithAi] = useState(Boolean(from?.withAi && settings.ai?.mayUse && settings.ai.place !== 'internet'));
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(null); // { step, share }
 
   async function send() {
-    const extra = { site: site.trim() || undefined, previousId: again?.id, mayLearn };
+    const extra = { site: site.trim() || undefined, previousId: again?.id, mayLearn, withAi };
     if (way === 'github') return api.start({ ...extra, github: github.trim() });
     if (way === 'site') return api.start(extra);
     if (!code) throw new Error('Choose your project folder or a ZIP file first.');
@@ -73,11 +90,12 @@ export function StartForm({ again, from }) {
         <input type="checkbox" name="mayLearn" checked={mayLearn} onChange={(e) => setMayLearn(e.target.checked)} />
         <span>SENTINEL may learn from my answers about this app (optional).<span className="hint">{LEARN_HINT}</span></span>
       </label>
+      {settings.ai?.mayUse && <AiTick isTicked={withAi} hadIt={Boolean(from?.withAi)} onChange={setWithAi} />}
       {problem && <Message>{problem}</Message>}
       {busy
         ? <div role="status" className="stack" style={{ gap: 8 }}><span>{busy.step}{busy.share !== null && `, ${Math.round(busy.share * 100)}%`}</span><div className="progress"><i style={{ width: `${(busy.share ?? 0) * 100}%` }} /></div></div>
         : <button type="submit" className="button">Start the check</button>}
-      <p className="small soft">Your code is read, never run, and deleted after the check.</p>
+      <p className="small soft">Your code is read, never run, and deleted {withAi && settings.ai.place === 'internet' ? 'from this server ' : ''}after the check.</p>
     </form>
   );
 }

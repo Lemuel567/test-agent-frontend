@@ -24,10 +24,25 @@ const APP = {
   '.env': 'DATABASE_PASSWORD=never-send-this',
   'node_modules/left/index.js': 'module.exports = 1;',
 };
+const packed = () => ({ name: 'corner-shop.zip', mimeType: 'application/zip', buffer: Buffer.from(zipSync(Object.fromEntries(Object.entries(APP).map(([name, text]) => [name, strToU8(text)])))) });
 const LAYOUTS = {
   'a phone': { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true },
   'a computer in dark mode': { viewport: { width: 1280, height: 860 }, colorScheme: 'dark' },
 };
+
+// Stands in for the service of an AI model. It finds one flaw, and agrees with everything when it is asked again.
+const AI_FLAW = {
+  file: 'server.js', line: "app.get('/sum', (req, res) => {", inside: 'GET /sum', kind: 'breaks', title: 'Without a sum, the visitor gets no useful answer',
+  why: 'When the address is opened without a sum, the visitor only sees an error.', fix: 'Answer with a short explanation when no sum was sent.', severity: 'medium', certain: true,
+};
+const aiService = http.createServer(async (req, res) => {
+  let body = '';
+  for await (const piece of req) body += piece;
+  const text = JSON.parse(body).messages[1].content;
+  const claims = [...text.matchAll(/^Claim (\d+):/gm)].map(([, n]) => ({ number: Number(n), reason: 'Nothing looks at the sum before it is used.', verdict: 'true', severity: 'high', same_as: 0 }));
+  const answer = /colour/.test(text) ? { colour: 'blue' } : claims.length ? { answers: claims } : { flaws: [AI_FLAW] };
+  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(answer) }, finish_reason: 'stop' }] }));
+});
 
 let skip = existsSync(path.join(BACKEND, 'node_modules')) ? null : 'the backend is not installed next to this folder';
 let folder;
@@ -53,10 +68,11 @@ before(async () => {
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, content);
   }
+  await new Promise((resolve) => aiService.listen(0, '127.0.0.1', resolve));
   await build({ root: ROOT, logLevel: 'error', build: { outDir: path.join(folder, 'dist') } });
   server = spawn(process.execPath, ['src/index.js'], {
     cwd: BACKEND, stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, NODE_NO_WARNINGS: '1', NODE_TEST_CONTEXT: undefined, PORT: '0', HOST: '127.0.0.1', PUBLIC_URL: '', DATA_DIR: path.join(folder, 'data'), FRONTEND_DIR: path.join(folder, 'dist'), ALLOW_LOCAL_SITES: '1' },
+    env: { ...process.env, NODE_NO_WARNINGS: '1', NODE_TEST_CONTEXT: undefined, PORT: '0', HOST: '127.0.0.1', PUBLIC_URL: '', DATA_DIR: path.join(folder, 'data'), FRONTEND_DIR: path.join(folder, 'dist'), ALLOW_LOCAL_SITES: '1', AI_URL: `http://127.0.0.1:${aiService.address().port}/v1`, AI_MODEL: 'made-up-model' },
   });
   base = await new Promise((resolve, reject) => {
     server.stdout.on('data', (d) => /running at (\S+)/.test(d) && resolve(/running at (\S+)/.exec(d)[1]));
@@ -65,6 +81,8 @@ before(async () => {
 });
 after(async () => {
   await browser?.close();
+  aiService.closeAllConnections();
+  aiService.close();
   if (server && server.exitCode === null) {
     server.kill();
     await new Promise((r) => server.on('exit', r));
@@ -311,6 +329,57 @@ journey('answers teach SENTINEL, and a person decides what it uses', async (page
   await page.getByRole('button', { name: 'Remove' }).click();
   await page.getByText('The list is empty.').waitFor();
 });
+
+for (const [name, layout] of Object.entries(LAYOUTS)) journey(`an AI model reads along when someone allows it, on ${name}`, async (page) => {
+  await signUp(page);
+  // With a service on the internet, the form says what happens with the code.
+  await page.route('**/api/auth/me', async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    answer.settings.ai = { name: 'Google', place: 'internet', isGoogle: true, mayUse: true };
+    await route.fulfill({ response, json: answer });
+  });
+  await page.reload();
+  const google = page.getByRole('checkbox', { name: /^Let an AI model from Google read this app too/ });
+  assert.equal(await google.isChecked(), false);
+  await page.getByText('Google may use it to improve its products, and people there may read it.').waitFor();
+  await google.check();
+  await page.getByText('deleted from this server after the check').waitFor();
+  await looksRight(page, 'the form with Google');
+  await page.goto(`${base}/privacy`);
+  await page.getByRole('heading', { name: 'If you let an AI model read your app' }).waitFor();
+  await page.getByText('unless you allow an AI model to read it').waitFor();
+  await looksRight(page, 'the privacy page with Google');
+  await page.unroute('**/api/auth/me');
+
+  await page.goto(base);
+  await page.setInputFiles('[data-pick=zip]', packed());
+  await page.getByRole('checkbox', { name: /^Let the AI model on this computer read this app too/ }).check();
+  await page.getByText('Your code stays on this computer.').waitFor();
+  await start(page);
+  await finished(page);
+  const flaw = page.locator('.finding:not(.chain)', { hasText: AI_FLAW.title });
+  await flaw.getByText('Found by AI').waitFor();
+  await flaw.locator('summary').click();
+  await flaw.getByText('An AI model found this, and agreed when it looked a second time. It can still be wrong.').waitFor();
+  await flaw.getByText('server.js, line 3').waitFor();
+  const own = page.locator('.finding:not(.chain)', { hasText: 'User input is run as program code' });
+  assert.equal(await own.getByText('Found by AI').count(), 0);
+  await own.locator('summary').click();
+  await own.getByText('An AI model looked at this too and agrees: Nothing looks at the sum before it is used.').waitFor();
+  await looksRight(page, 'findings of an AI model');
+  await page.getByRole('link', { name: 'What was checked' }).click();
+  await page.getByText(/^The AI model made-up-model read all \d files\.$/).waitFor();
+
+  // The next time, the box shows the earlier choice, because the code stays here.
+  await page.getByRole('link', { name: 'Check again' }).click();
+  assert.equal(await page.getByRole('checkbox', { name: /^Let the AI model on this computer/ }).isChecked(), true);
+
+  await page.goto(`${base}/account`);
+  await page.getByRole('button', { name: 'See if it works' }).click();
+  await page.getByText('It works. made-up-model answered.').waitFor();
+  await looksRight(page, 'the account page with an AI model');
+}, layout);
 
 journey('checking again after a fix shows what changed', async (page) => {
   await signUp(page);
@@ -623,7 +692,7 @@ for (const [layoutName, layout] of Object.entries(LAYOUTS)) {
     }
     await signUp(page);
     // Phones hand in a ZIP, because many of them cannot choose a folder.
-    await page.setInputFiles('[data-pick=zip]', { name: 'corner-shop.zip', mimeType: 'application/zip', buffer: Buffer.from(zipSync(Object.fromEntries(Object.entries(APP).map(([name, text]) => [name, strToU8(text)])))) });
+    await page.setInputFiles('[data-pick=zip]', packed());
     await looksRight(page, 'the form');
     await start(page);
     await finished(page);

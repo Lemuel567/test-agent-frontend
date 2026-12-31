@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AI_CERTAINTY, isFoundByAi } from '../lib/ai.js';
 import { copyText } from '../lib/copy.js';
 import { plural } from '../lib/format.js';
 import { ANSWERS, asTask, CERTAINTY, peopleSaid, SEVERITY, whereIs, withoutIndent } from '../lib/report.js';
@@ -21,6 +22,7 @@ function Place({ place }) {
     <li>
       <span className="at">{whereIs(place)}</span>
       {place.note && <div className="soft">{place.note}</div>}
+      {place.second && <div className="soft">An AI model looked at this too and {place.second.agrees ? 'agrees' : 'has doubts'}: {place.second.reason}</div>}
       {place.code ? <Code from={place.code.from} lines={place.code.lines} here={place.line} /> : place.element && <Code lines={[place.element]} />}
     </li>
   );
@@ -34,6 +36,7 @@ export function AboutFinding({ finding: f, fieldName, answer = null }) {
     <>
       {answer ? `You said: ${ANSWERS[answer].toLowerCase()}` : f.certainty === 'potential' ? <span className="tag">{certainty}</span> : certainty}
       {[plural(f.total, 'place'), fieldName].filter(Boolean).map((part) => ` · ${part}`).join('')}
+      {isFoundByAi(f) && <> · <span className="tag">Found by AI</span></>}
     </>
   );
 }
@@ -52,7 +55,7 @@ export function FindingBody({ finding: f, answer = null, showsAll = false, onSho
       </div>
       <div>
         <Heading>Where it is</Heading>
-        <p className="soft small">{answer === 'right' ? `You confirmed this. SENTINEL said “${certainty}”.` : `${certainty}: ${meaning}`}</p>
+        <p className="soft small">{answer === 'right' ? `You confirmed this. SENTINEL said “${certainty}”.` : `${certainty}: ${isFoundByAi(f) ? AI_CERTAINTY[f.certainty] : meaning}`}</p>
         {f.learned && <p className="soft small">SENTINEL learned this from people's answers. It used to say “{CERTAINTY[f.learned.from][0]}” here, but this kind of finding was {peopleSaid(f.learned)}.</p>}
         <ul className="places">{places.map((p, i) => <Place key={i} place={p} />)}</ul>
         {isCut && onShowAll && <button type="button" className="as-link" onClick={onShowAll}>Show all {f.total > f.places.length ? `${f.places.length} of ${f.total}` : f.total} places</button>}

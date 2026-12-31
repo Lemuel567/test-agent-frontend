@@ -1,3 +1,4 @@
+import { aiName, WHO_MAY, whereCodeGoes } from '../lib/ai.js';
 import { day } from '../lib/format.js';
 import { useTitle } from '../lib/router.jsx';
 import { useSession } from '../lib/session.js';
@@ -5,19 +6,30 @@ import { Opening } from '../parts/Frame.jsx';
 
 export function Privacy() {
   useTitle('Your data');
-  const { keptUntil } = useSession().settings;
+  const { keptUntil, ai } = useSession().settings;
   return (
     <>
-      <Opening title="What happens with your data"><p>The short version: your code is read, checked and deleted. Only the report stays.</p></Opening>
+      <Opening title="What happens with your data"><p>The short version: your code is read, checked and deleted. Only the report stays.{ai?.place === 'internet' && ' An AI model only gets to see your code when you allow it.'}</p></Opening>
       <div className="wrap section">
         <div className="text">
           <h2>Your code</h2>
           <ul>
             <li>If you choose a folder, your browser packs it. Private settings files such as <code>.env</code>, installed packages and the content of pictures never leave your computer.</li>
-            <li>The code is read on the server that runs SENTINEL. It is never run, and it is not sent to anyone else.</li>
+            <li>The code is read on the server that runs SENTINEL. It is never run, and it is not sent to anyone else{ai?.place === 'internet' && ', unless you allow an AI model to read it'}.</li>
             <li>The uploaded ZIP is deleted as soon as the check ends, also when the check fails.</li>
             <li>The report keeps a few lines of code around each flaw. Passwords and keys in those lines are hidden first.</li>
           </ul>
+          {ai && (
+            <>
+              <h2>If you let an AI model read your app</h2>
+              <ul>
+                <li>This only happens when the box for it is ticked{ai.place === 'internet' && ', and it starts empty for each check'}. {ai.mayUse ? 'You' : 'On this server, only some people'} can use {aiName(ai)}.</li>
+                <li>{whereCodeGoes(ai)} It gets the files that say most about how your app works.</li>
+                <li>Passwords, keys, email addresses, phone numbers and saved rows of tables are hidden or left out first. Names or other private things that stand somewhere else in your code are not recognised, so take them out yourself.</li>
+                {ai.isGoogle && <li>{WHO_MAY} Those are the rules of Google.</li>}
+              </ul>
+            </>
+          )}
           <h2>What others get to see</h2>
           <ul>
             <li>To find known problems in packages, SENTINEL sends their names and versions to public databases: npm, PyPI, OSV and Maven Central. Your code, your name and the name of your app are not sent.</li>

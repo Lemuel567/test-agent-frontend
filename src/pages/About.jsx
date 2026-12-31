@@ -62,6 +62,11 @@ export function About() {
             <p>SENTINEL can also be wrong, above all in large apps. In a trial with 32 real apps, only every third serious warning was right. Under each finding you can say “Right”, “Wrong” or “Fine in my app”. What is wrong or fine stops counting, in this report and the next ones about the same app.</p>
           </div>
           <div className="stack">
+            <h2>An AI model can read along</h2>
+            <p>Whoever runs a SENTINEL can add an AI model. When you allow it, that one reads your app too, the way a person would. It can find flaws for which there is no rule. Each finding then says “Found by AI”.</p>
+            <p>An AI model can also make things up. So SENTINEL only shows what points to a line that is really in your app, and has the model look at everything a second time.</p>
+          </div>
+          <div className="stack">
             <h2>It learns from your answers</h2>
             <p>If you allow it, SENTINEL learns from your answers how sure it should be. Each lesson first has to pass an exam, and never hides a flaw. You can also tell it about a flaw that it missed.</p>
           </div>
