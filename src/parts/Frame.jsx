@@ -67,11 +67,11 @@ export function Footer() {
   );
 }
 
-// The blue band that opens a page.
-export function Opening({ title, children }) {
+// The blue band that opens a page. isCompact: for pages that people open often, where the work matters more than the words.
+export function Opening({ title, children, isCompact = false }) {
   return (
     <div className="band">
-      <div className="wrap opening stack">
+      <div className={`wrap opening stack${isCompact ? ' compact' : ''}`}>
         <h1>{title}</h1>
         {children}
       </div>

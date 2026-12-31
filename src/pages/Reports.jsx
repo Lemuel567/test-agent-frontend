@@ -87,13 +87,16 @@ export function Reports() {
 
   return (
     <>
-      <Opening title={title ?? 'Check an app'}>
+      <Opening title={title ?? 'Check an app'} isCompact>
         <p>{outside ? 'With the code, SENTINEL also checks what visitors cannot see: logins, data, payments and mistakes.' : again ? 'The new report shows what was fixed since the last one and what is new.' : 'Hand in the code, a GitHub link or a live address. A check usually takes less than a minute, and longer for a large app.'}</p>
       </Opening>
       <div className="wrap section home">
         {isReady && <StartForm key={outside?.id ?? failed?.id ?? again?.id ?? 'new'} again={again} from={outside ?? failed ?? again} />}
-        <section className="stack">
-          <h2>Your reports</h2>
+        <section className="panel stack reports-panel" aria-labelledby="reports-heading">
+          <div className="panel-head">
+            <h2 id="reports-heading">Your reports</h2>
+            {scans?.length > 0 && <span className="pill">{scans.length}</span>}
+          </div>
           <KeptUntil>Open the reports that you want to keep longer, and choose “Download as text”.</KeptUntil>
           {problem && <Message>{problem}</Message>}
           {lessons > 0 && <p>SENTINEL learned something new from people's answers. <Link to="/learning">Decide if it is used</Link></p>}

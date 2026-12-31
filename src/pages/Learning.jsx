@@ -46,6 +46,18 @@ function Missed({ note, mayDecide, onRemove, isBusy }) {
   );
 }
 
+// The state of the learning at a glance
+function Tiles({ learning }) {
+  const used = learning.lessons.filter((l) => l.isUsed).length;
+  const tiles = [
+    [learning.answers ?? 0, 'answers from people'],
+    [learning.lessons.length - used, 'new lessons to decide'],
+    [used, 'lessons in use'],
+    [learning.missed.length, 'flaws it missed'],
+  ];
+  return <ul className="tiles" aria-label="In numbers">{tiles.map(([n, text]) => <li key={text}><strong>{n.toLocaleString('en')}</strong><span>{text}</span></li>)}</ul>;
+}
+
 function Content({ learning, onAsk, isBusy }) {
   const { mayDecide, hasOwner, lessons, next, missed, unused } = learning;
   const fresh = lessons.filter((l) => !l.isUsed);
@@ -117,10 +129,11 @@ export function Learning() {
 
   return (
     <>
-      <Opening title="What SENTINEL has learned"><p>{learning ? leadOf(learning) : 'One moment…'}</p></Opening>
+      <Opening title="What SENTINEL has learned" isCompact><p>{learning ? leadOf(learning) : 'One moment…'}</p></Opening>
       <div className="wrap section stack" style={{ gap: 40 }} ref={content} tabIndex={-1}>
         {problem && <Message>{problem}</Message>}
         <p role="status" className={done ? 'message calm' : 'only-read'}>{done}</p>
+        {learning && <Tiles learning={learning} />}
         {/* Before people have taught it anything, the explanation comes first. */}
         {learning && !learning.answers && <><Training /><HowItLearns /></>}
         {learning && <Content learning={learning} onAsk={ask} isBusy={isBusy} />}

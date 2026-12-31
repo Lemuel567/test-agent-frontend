@@ -149,7 +149,7 @@ function Finished({ scan, report, onScan, onChange }) {
       <Link className={isOutside ? 'button plain' : 'button'} to={`/?again=${scan.id}`}>Check again</Link>
       <button type="button" className="button plain" onClick={() => window.print()}>Print or save as PDF</button>
       <a className="button plain" href={`/api/scans/${scan.id}/report.md`} download>Download as text</a>
-      <RemoveButton scan={scan} label="Delete" title={`Delete the report about ${report.app.name}?`} text="This cannot be undone." yes="Delete the report" />
+      <span className="push"><RemoveButton scan={scan} label="Delete" title={`Delete the report about ${report.app.name}?`} text="This cannot be undone." yes="Delete the report" /></span>
     </>
   );
   return <Report report={report} id={scan.id} address={`/reports/${scan.id}`} when={`Checked ${timeAgo(report.finishedAt)}`} actions={actions} problem={problem} scan={scan} onSay={say} onAllow={allow} />;

@@ -74,8 +74,8 @@ export function Welcome() {
           <h2>What it looks for</h2>
           <ul className="questions">
             {fields.map((f) => <li key={f.id}><h3>{f.name}</h3><p className="soft">{f.question}</p></li>)}
-            <li><h3>And what only you can try</h3><p className="soft">Each report also lists tests that fit your app, step by step.</p></li>
           </ul>
+          <p className="message calm"><span><strong>And what only you can try:</strong> each report also lists tests that fit your app, step by step.</span></p>
         </div>
       )}
       <div className="band">

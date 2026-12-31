@@ -37,12 +37,11 @@ export function AiState() {
     setBusy(false);
   };
   return (
-    <section className="panel stack">
-      <h2>AI model</h2>
+    <div className="panel stack">
       {ai === null && <p>There is none yet. With one, SENTINEL can find flaws that its rules miss. <a href={HELP} target="_blank" rel="noreferrer">How to add one for free</a></p>}
       {ai && (
         <>
-          <p>{capital(aiName(ai))} can read apps here. The person who hands an app in has to allow it each time.</p>
+          <p>{capital(aiName(ai))} can read apps here.</p>
           <WhoMay ai={ai} />
           <p className="soft small">{ai.models.length > 1 ? `It starts with ${ai.models[0]}. When the free limit of that one is used up, it goes on with ${ai.models.slice(1).join(', ')}.` : `The model is ${ai.models[0]}.`}</p>
           {ai.last && !result && <p className="soft small">{ai.last.ok ? 'It last answered' : `The last question failed: ${ai.last.problem} That was`} {timeAgo(new Date(ai.last.at).toISOString())}.</p>}
@@ -51,6 +50,6 @@ export function AiState() {
       )}
       {result && !result.isGood && <Message>{result.text}</Message>}
       <p role="status" className={result?.isGood ? 'message calm' : 'only-read'}>{result?.isGood && result.text}</p>
-    </section>
+    </div>
   );
 }

@@ -32,8 +32,6 @@ function ChangePassword() {
   };
   return (
     <form className="panel stack" onSubmit={change}>
-      <h2>Change your password</h2>
-      <p>You stay signed in here. Every other browser and phone is signed out.</p>
       {problem && <Message>{problem}</Message>}
       <p role="status" className={isDone ? 'message calm' : 'only-read'}>{isDone && 'Your password is changed.'}</p>
       <PasswordField label="Password you have now" value={password} onChange={setPassword} />
@@ -63,13 +61,25 @@ function DeleteAccount() {
     }
   };
   return (
-    <form className="panel stack" onSubmit={remove}>
-      <h2>Delete your account</h2>
-      <p>This deletes your account and all your reports right away. It cannot be undone.</p>
+    <form className="panel stack danger-zone" onSubmit={remove}>
       {problem && <Message>{problem}</Message>}
       <PasswordField label="Your password" value={password} onChange={setPassword} />
       <button type="submit" className="button danger" disabled={isBusy}>Delete my account and all reports</button>
     </form>
+  );
+}
+
+// One setting: what it is on the left, the form on the right.
+function Setting({ title, children, text }) {
+  const id = title.toLowerCase().replaceAll(' ', '-');
+  return (
+    <section className="setting" aria-labelledby={id}>
+      <div className="stack tight">
+        <h2 id={id}>{title}</h2>
+        <p className="soft">{text}</p>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -78,14 +88,14 @@ export function Account() {
   const { user } = useSession();
   return (
     <>
-      <Opening title="Your account">
+      <Opening title="Your account" isCompact>
         <p>You are signed in as {user.email}.</p>
         {user.isOwner && <p>You are the owner of this SENTINEL. So you decide <Link to="/learning">which lessons it uses</Link>.</p>}
       </Opening>
-      <div className="wrap section halves">
-        {user.isOwner && <AiState />}
-        <ChangePassword />
-        <DeleteAccount />
+      <div className="wrap section settings">
+        {user.isOwner && <Setting title="AI model" text="An AI model can read apps along with the rules of SENTINEL. The person who hands an app in has to allow it each time."><AiState /></Setting>}
+        <Setting title="Change your password" text="You stay signed in here. Every other browser and phone is signed out."><ChangePassword /></Setting>
+        <Setting title="Delete your account" text="This deletes your account and all your reports right away. It cannot be undone."><DeleteAccount /></Setting>
       </div>
     </>
   );
