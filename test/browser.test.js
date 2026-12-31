@@ -650,10 +650,10 @@ journey('a trial server says until when it keeps everything', async (page) => {
     await route.fulfill({ response, json: answer });
   });
   await page.goto(`${base}/sign-up`);
-  await page.getByText('It keeps accounts and reports until 24 January 2031.').waitFor();
+  await page.getByText('accounts and reports are kept until 24 January 2031.').waitFor();
   await looksRight(page, 'making an account on a trial server');
   await signUp(page);
-  await page.getByText('Open the reports that you want to keep longer, and choose “Download as text”.').waitFor();
+  await page.getByText('accounts and reports are kept until 24 January 2031.').waitFor();
   await looksRight(page, 'the reports on a trial server');
   await page.getByRole('link', { name: 'Your data' }).click();
   await page.getByText('It keeps all of this until 24 January 2031.').waitFor();

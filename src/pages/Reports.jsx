@@ -97,7 +97,7 @@ export function Reports() {
             <h2 id="reports-heading">Your reports</h2>
             {scans?.length > 0 && <span className="pill">{scans.length}</span>}
           </div>
-          <KeptUntil>Open the reports that you want to keep longer, and choose “Download as text”.</KeptUntil>
+          <KeptUntil />
           {problem && <Message>{problem}</Message>}
           {lessons > 0 && <p>SENTINEL learned something new from people's answers. <Link to="/learning">Decide if it is used</Link></p>}
           {scans?.length === 0 && (

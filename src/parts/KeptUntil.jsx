@@ -5,5 +5,5 @@ import { useSession } from '../lib/session.js';
 export function KeptUntil({ children = null }) {
   const { keptUntil } = useSession().settings;
   if (!keptUntil) return null;
-  return <p className="message calm"><span>This is a trial server. It keeps accounts and reports until <strong>{day(keptUntil)}</strong>. {children}</span></p>;
+  return <p className="message calm"><span>Trial server: accounts and reports are kept until <strong>{day(keptUntil)}</strong>.{children && ' '}{children}</span></p>;
 }

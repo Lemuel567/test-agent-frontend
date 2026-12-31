@@ -13,11 +13,15 @@ import { LEARN_HINT } from './Teach.jsx';
 // hadIt: whether an AI model read this app the last time
 function AiTick({ isTicked, hadIt, onChange }) {
   const { user, settings: { ai } } = useSession();
+  const more = ai.place === 'internet'
+    ? 'SENTINEL first hides the passwords, keys and email addresses that it recognises. Do not tick this for code that has to stay secret. The check then takes some minutes longer.'
+    : 'This can take a long time.';
   return (
     <label className="tick">
       <input type="checkbox" name="withAi" checked={isTicked} onChange={(e) => onChange(e.target.checked)} />
       <span>Let {aiName(ai)} read this app too (optional).
-        <span className="hint">It can find flaws that SENTINEL's rules miss, but it can also be wrong. {whereCodeGoes(ai)}{ai.place === 'internet' ? ' SENTINEL first hides the passwords, keys and email addresses that it recognises. Do not tick this for code that has to stay secret. The check then takes some minutes longer.' : ' This can take a long time.'}{ai.isGoogle && !user.isOwner && ` ${WHO_MAY}`}</span>
+        <span className="hint">It can find more, but can be wrong. {whereCodeGoes(ai)}</span>
+        {isTicked && <span className="hint">{more}{ai.isGoogle && !user.isOwner ? ` ${WHO_MAY}` : ''}</span>}
         {hadIt && !isTicked && <span className="hint">The last time, an AI model read this app too. Without it, what it found then cannot be compared.</span>}
       </span>
     </label>
@@ -88,7 +92,7 @@ export function StartForm({ again, from }) {
       <label className="tick"><input type="checkbox" name="mayTest" required checked={mayTest} onChange={(e) => setMayTest(e.target.checked)} />This app is mine, or I have permission to check it.</label>
       <label className="tick">
         <input type="checkbox" name="mayLearn" checked={mayLearn} onChange={(e) => setMayLearn(e.target.checked)} />
-        <span>SENTINEL may learn from my answers about this app (optional).<span className="hint">{LEARN_HINT}</span></span>
+        <span>SENTINEL may learn from my answers about this app (optional).{mayLearn && <span className="hint">{LEARN_HINT}</span>}</span>
       </label>
       {settings.ai?.mayUse && <AiTick isTicked={withAi} hadIt={Boolean(from?.withAi)} onChange={setWithAi} />}
       {problem && <Message>{problem}</Message>}
