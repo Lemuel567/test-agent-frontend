@@ -361,7 +361,7 @@ for (const [name, layout] of Object.entries(LAYOUTS)) journey(`an AI model reads
   const flaw = page.locator('.finding:not(.chain)', { hasText: AI_FLAW.title });
   await flaw.getByText('Found by AI').waitFor();
   await flaw.locator('summary').click();
-  await flaw.getByText('An AI model found this, and agreed when it looked a second time. It can still be wrong.').waitFor();
+  await flaw.getByText('An AI model found this. It can easily be wrong, so look at the code yourself first.').waitFor();
   await flaw.getByText('server.js, line 3').waitFor();
   const own = page.locator('.finding:not(.chain)', { hasText: 'User input is run as program code' });
   assert.equal(await own.getByText('Found by AI').count(), 0);

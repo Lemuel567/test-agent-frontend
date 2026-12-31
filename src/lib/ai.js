@@ -19,5 +19,5 @@ export const WHO_MAY = 'You have to be 18 or older, and must not be in the Europ
 export const AI_CERTAINTY = {
   confirmed: 'An AI model found this.',
   likely: 'An AI model found this, and agreed when it looked a second time. It can still be wrong.',
-  potential: 'An AI model found this, but could not confirm it when it looked a second time.',
+  potential: 'An AI model found this. It can easily be wrong, so look at the code yourself first.',
 };
