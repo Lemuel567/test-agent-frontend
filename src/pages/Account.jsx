@@ -83,9 +83,9 @@ export function Account() {
         {user.isOwner && <p>You are the owner of this SENTINEL. So you decide <Link to="/learning">which lessons it uses</Link>.</p>}
       </Opening>
       <div className="wrap section halves">
+        {user.isOwner && <AiState />}
         <ChangePassword />
         <DeleteAccount />
-        {user.isOwner && <AiState />}
       </div>
     </>
   );
